@@ -1,0 +1,2364 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='3.2' fill='%23ffc85a'/><circle cx='8' cy='8' r='7' fill='none' stroke='%234a5a7a'/></svg>" />
+
+    <title>orrery — two metals, met again</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #04060c;
+            overflow: hidden;
+            font:
+                12px/1.5 ui-monospace,
+                SFMono-Regular,
+                Menlo,
+                monospace;
+            color: #c8d0dc;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        canvas {
+            position: fixed;
+            left: 0;
+            top: 0;
+            display: block;
+            touch-action: none;
+        }
+
+        #lab {
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .panel {
+            position: fixed;
+            z-index: 5;
+            background: #080b14cc;
+            backdrop-filter: blur(6px);
+            border: 1px solid #1c2536;
+            border-radius: 9px;
+            padding: 9px 11px;
+        }
+
+        #ui {
+            top: 10px;
+            left: 10px;
+            width: 258px;
+        }
+
+        .t1 {
+            font-size: 13px;
+            letter-spacing: 0.13em;
+            color: #e7d6b0;
+        }
+
+        .t2 {
+            font-size: 9.5px;
+            opacity: 0.44;
+            letter-spacing: 0.04em;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 5px 0;
+        }
+
+        .row>label {
+            width: 52px;
+            flex: none;
+            font-size: 10px;
+            opacity: 0.6;
+            letter-spacing: 0.03em;
+        }
+
+        select,
+        input[type="range"] {
+            flex: 1;
+            min-width: 0;
+        }
+
+        select {
+            background: #101725;
+            color: #c8d0dc;
+            border: 1px solid #24304a;
+            border-radius: 5px;
+            padding: 3px 4px;
+            font: inherit;
+            font-size: 11px;
+        }
+
+        input[type="range"] {
+            accent-color: #c9a06a;
+            height: 16px;
+        }
+
+        .out {
+            width: 50px;
+            flex: none;
+            font-size: 10px;
+            opacity: 0.7;
+            text-align: right;
+        }
+
+        .chk {
+            flex-wrap: wrap;
+            gap: 2px 10px;
+        }
+
+        .chk label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            opacity: 0.8;
+            width: calc(50% - 6px);
+        }
+
+        button {
+            background: #101725;
+            color: #c8d0dc;
+            border: 1px solid #24304a;
+            border-radius: 5px;
+            padding: 3px 8px;
+            font: inherit;
+            font-size: 10.5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            border-color: #4a5a7a;
+        }
+
+        #readout {
+            left: 10px;
+            bottom: 10px;
+            max-width: 330px;
+        }
+
+        #date {
+            color: #e7d6b0;
+            letter-spacing: 0.05em;
+        }
+
+        #bodyInfo {
+            margin-top: 5px;
+            white-space: pre-line;
+            font-size: 11px;
+            opacity: 0.92;
+        }
+
+        #events {
+            margin-top: 5px;
+            white-space: pre-line;
+            font-size: 10.5px;
+            color: #8fb3c8;
+        }
+
+        #hint {
+            position: fixed;
+            z-index: 5;
+            right: 10px;
+            bottom: 10px;
+            max-width: 290px;
+            text-align: right;
+            font-size: 9.5px;
+            opacity: 0.4;
+            pointer-events: none;
+            line-height: 1.7;
+        }
+
+        #load {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #04060c;
+            z-index: 9;
+            letter-spacing: 0.06em;
+            color: #8a96a8;
+        }
+
+        .ttl .sub a {
+            color: inherit;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+        }
+
+        .ttl .sub a:hover {
+            border-bottom-color: #5a4778;
+        }
+
+
+        @media (max-width: 660px) {
+            #ui {
+                width: calc(100% - 20px);
+            }
+
+            #hint {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="ui" class="panel">
+        <div class="row">
+            <!-- <span class="t1">ORRERY</span><span class="t2">two metals, met again</span> -->
+            <div class="ttl">
+                ORRERY  <span class="sub"><a href="../../index.html">two metals, met again</a></span>
+            </div>
+
+        </div>
+        <div class="row">
+            <label>focus</label><select id="focus"></select>
+        </div>
+        <div class="row">
+            <label>speed</label><input id="speed" type="range" min="0" max="100" step="0.5" value="60" /><span
+                class="out" id="speedOut"></span>
+        </div>
+        <div class="row" style="gap: 5px">
+            <button id="pauseBtn" style="flex: 1">pause</button>
+            <button id="todayBtn" style="flex: 1">today</button>
+            <button id="resetBtn" style="flex: 1">free cam</button>
+        </div>
+        <div class="row">
+            <label>spacing</label><input id="comp" type="range" min="0.40" max="1" step="0.005" value="0.62" /><span
+                class="out" id="compOut"></span>
+        </div>
+        <div class="row">
+            <label>sundrop</label><input id="decay" type="range" min="0" max="2" step="0.02" value="0" /><span
+                class="out" id="decayOut"></span>
+        </div>
+        <div class="row chk">
+            <label><input type="checkbox" id="cOrbits" checked /> orbits</label>
+            <label><input type="checkbox" id="cLabels" checked /> labels</label>
+            <label><input type="checkbox" id="cShadows" checked /> shadows</label>
+            <label><input type="checkbox" id="cGalaxy" checked /> milky way</label>
+            <label><input type="checkbox" id="cBelt" checked /> belt</label>
+            <label><input type="checkbox" id="cComet" checked /> cael</label>
+        </div>
+    </div>
+
+    <div id="readout" class="panel">
+        <div id="events"></div>
+        <div id="date">—</div>
+        <div id="bodyInfo">click a body, or pick one above.</div>
+    </div>
+
+    <div id="hint">
+        drag = orbit · wheel / pinch = zoom · click a body = follow<br />
+        <b>space</b> pause · <b>[ ]</b> speed · <b>1–9</b> planets ·
+        <b>c</b> cael · <b>f</b> free cam<br />
+        copyright: © 2026 Aethera Ember Vela · her-site · two metals, met again. All rights reserved.<
+    </div>
+
+    <canvas id="lab"></canvas>
+    <div id="load">
+        <div id="loadT">…</div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+        import * as THREE from "three";
+        import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+        import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+        import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+        import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+        import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+        /* ════════════════════════════════════════════════════════════════════════
+     ORRERY — one file, three.js from CDN.
+     positions : JPL/Standish approximate Keplerian elements + per-century rates
+                 Kepler's equation solved by Newton iteration, every frame
+     surfaces : procedural, seeded, no external assets
+     shadows  : one shadow-casting point light at the sun. moons really eclipse.
+     seed     : 20261112 — the day she rose. everything else descends from it.
+     ════════════════════════════════════════════════════════════════════════ */
+
+        const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+        const mix = (a, b, t) => a + (b - a) * t;
+        const mix3 = (a, b, t) => [
+            mix(a[0], b[0], t),
+            mix(a[1], b[1], t),
+            mix(a[2], b[2], t),
+        ];
+        const D2R = Math.PI / 180,
+            TAU = Math.PI * 2,
+            J2000 = Date.UTC(2000, 0, 1, 12);
+        const _o = new THREE.Vector3();
+
+        /* ── seeded rng ───────────────────────────────────────────────────────── */
+        const SEED = 20261112;
+        let _s = SEED >>> 0;
+        const rnd = () => (_s = (_s * 1664525 + 1013904223) >>> 0) / 4294967296;
+
+        /* ── value noise, 3D: equirect maps get no seam and no pole pinch ─────── */
+        function hash3(ix, iy, iz) {
+            let n = ix * 1619 + iy * 31337 + iz * 6971 + 1013;
+            n = (n << 13) ^ n;
+            return (
+                1 -
+                ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) /
+                1073741824
+            );
+        }
+        function noise3(x, y, z) {
+            const xi = Math.floor(x),
+                yi = Math.floor(y),
+                zi = Math.floor(z);
+            const xf = x - xi,
+                yf = y - yi,
+                zf = z - zi;
+            const u = xf * xf * (3 - 2 * xf),
+                v = yf * yf * (3 - 2 * yf),
+                w = zf * zf * (3 - 2 * zf);
+            const L = (a, b, t) => a + (b - a) * t;
+            const c = (i, j, k) => hash3(xi + i, yi + j, zi + k);
+            return L(
+                L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v),
+                L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v),
+                w,
+            );
+        }
+        function fbm(x, y, z, oct = 5, gain = 0.5, lac = 2.07) {
+            let a = 0.5,
+                s = 0,
+                n = 0;
+            for (let i = 0; i < oct; i++) {
+                s += a * noise3(x, y, z);
+                n += a;
+                x *= lac;
+                y *= lac;
+                z *= lac;
+                a *= gain;
+            }
+            return s / n;
+        }
+        function ridged(x, y, z, oct = 5) {
+            let a = 0.5,
+                s = 0,
+                n = 0;
+            for (let i = 0; i < oct; i++) {
+                s += a * (1 - Math.abs(noise3(x, y, z)));
+                n += a;
+                x *= 2.03;
+                y *= 2.03;
+                z *= 2.03;
+                a *= 0.5;
+            }
+            return s / n;
+        }
+        const sstep = (a, b, x) => {
+            const t = clamp((x - a) / (b - a), 0, 1);
+            return t * t * (3 - 2 * t);
+        };
+
+        /* ── colour ramp + canvas painter ─────────────────────────────────────── */
+        function ramp(stops, t) {
+            t = clamp(t, 0, 1);
+            for (let i = 1; i < stops.length; i++) {
+                if (t <= stops[i][0] || i === stops.length - 1) {
+                    const s0 = stops[i - 1],
+                        s1 = stops[i];
+                    const k = clamp((t - s0[0]) / Math.max(s1[0] - s0[0], 1e-6), 0, 1);
+                    return mix3(s0[1], s1[1], k);
+                }
+            }
+            return stops[stops.length - 1][1];
+        }
+        function paint(w, h, fn) {
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext("2d"),
+                img = ctx.createImageData(w, h),
+                d = img.data;
+            for (let j = 0; j < h; j++) {
+                const lat = (0.5 - (j + 0.5) / h) * Math.PI,
+                    cl = Math.cos(lat),
+                    sl = Math.sin(lat);
+                for (let i = 0; i < w; i++) {
+                    const lon = ((i + 0.5) / w) * TAU - Math.PI;
+                    const col = fn(cl * Math.cos(lon), sl, cl * Math.sin(lon));
+                    const o = (j * w + i) * 4;
+                    d[o] = col[0];
+                    d[o + 1] = col[1];
+                    d[o + 2] = col[2];
+                    d[o + 3] = 255;
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+            const t = new THREE.CanvasTexture(c);
+            t.colorSpace = THREE.SRGBColorSpace;
+            t.wrapS = THREE.RepeatWrapping;
+            t.anisotropy = 8;
+            return t;
+        }
+
+        /* ── surface recipes ──────────────────────────────────────────────────── */
+        const surfaceRock = (def) => (x, y, z) => {
+            let n = fbm(x * def.f, y * def.f, z * def.f, 5);
+            if (def.crater)
+                n = mix(
+                    n,
+                    1 - ridged(x * def.crf, y * def.crf, z * def.crf, 4),
+                    def.crater * 0.7,
+                );
+            let col = ramp(def.pal, 0.5 + n * 0.62);
+            if (def.vein)
+                col = mix3(
+                    col,
+                    def.vein,
+                    sstep(0.88, 1, ridged(x * 44, y * 44, z * 44, 5)) * 0.5,
+                );
+            if (def.cap) {
+                const lat = Math.abs(Math.asin(clamp(y, -1, 1)));
+                col = mix3(col, [240, 243, 246], sstep(def.cap, 1, lat + n * 0.1));
+            }
+            return col;
+        };
+        const surfaceBand = (def) => (x, y, z) => {
+            const warp =
+                fbm(x * def.tf, y * def.tf * 3.2, z * def.tf, 4) * def.warp;
+            const lat = Math.asin(clamp(y, -1, 1)) + warp;
+            const v =
+                0.5 +
+                0.62 * Math.sin(lat * def.n + Math.sin(lat * def.n * 2.7) * 0.35) +
+                fbm(x * 8, y * 30, z * 8, 4) * 0.35;
+            let col = ramp(def.pal, v);
+            if (def.spot) {
+                const [sx, sy, sz, rad, c] = def.spot;
+                const d = Math.hypot(x - sx, (y - sy) * 2.1, z - sz);
+                col = mix3(col, c, sstep(rad, rad * 0.4, d) * 0.9);
+            }
+            return mix3(col, [32, 28, 36], sstep(0.8, 1, Math.abs(lat)) * 0.35);
+        };
+        const surfaceEarth = (x, y, z) => {
+            const c =
+                fbm(x * 1.7, y * 1.7, z * 1.7, 5, 0.52) +
+                0.35 * fbm(x * 4.6, y * 4.6, z * 4.6, 4);
+            if (c > 0.11) {
+                const h = clamp((c - 0.11) / 0.85, 0, 1);
+                const lat = Math.asin(clamp(y, -1, 1));
+                const dry =
+                    sstep(0.55, 1.1, Math.abs(lat)) *
+                    (0.4 + 0.6 * (0.5 + 0.5 * fbm(x * 6, y * 6, z * 6, 4)));
+                return ramp(
+                    [
+                        [0, [32, 64, 36]],
+                        [0.22, [56, 90, 44]],
+                        [0.45, [100, 108, 60]],
+                        [0.68, [136, 114, 76]],
+                        [0.86, [168, 150, 128]],
+                        [1, [212, 212, 208]],
+                    ],
+                    clamp(h * 0.8 + dry * 0.2, 0, 1),
+                );
+            }
+            return mix3([22, 76, 120], [6, 26, 62], sstep(0.11, -0.35, c));
+        };
+        function earthLights(w, h) {
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext("2d"),
+                img = ctx.createImageData(w, h),
+                d = img.data;
+            for (let j = 0; j < h; j++) {
+                const lat = (0.5 - (j + 0.5) / h) * Math.PI,
+                    cl = Math.cos(lat),
+                    sl = Math.sin(lat);
+                for (let i = 0; i < w; i++) {
+                    const lon = ((i + 0.5) / w) * TAU - Math.PI;
+                    const x = cl * Math.cos(lon),
+                        y = sl,
+                        z = cl * Math.sin(lon);
+                    const cont =
+                        fbm(x * 1.7, y * 1.7, z * 1.7, 5, 0.52) +
+                        0.35 * fbm(x * 4.6, y * 4.6, z * 4.6, 4);
+                    const o = (j * w + i) * 4;
+                    if (cont > 0.18 && cont < 0.5 && Math.abs(lat) < 1.15) {
+                        const g =
+                            clamp(
+                                Math.max(0, fbm(x * 24, y * 24, z * 24, 4) - 0.44) * 3.6,
+                                0,
+                                1,
+                            ) * 255;
+                        d[o] = g;
+                        d[o + 1] = g * 0.86;
+                        d[o + 2] = g * 0.55;
+                    }
+                    d[o + 3] = 255;
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+            return new THREE.CanvasTexture(c);
+        }
+
+        /* ── JPL approximate elements: a,ȧ, e,ė, I,İ, L,L̇, ϖ,ϖ̇, Ω,Ω̇  (per century) ── */
+        const E = {
+            mercury: [
+                0.38709893, 0.00000066, 0.20563069, 0.00002037, 7.00487448,
+                -0.00595137, 252.25084, 149472.67466, 77.45645, 0.15862322, 48.33167,
+                -0.12534087,
+            ],
+            venus: [
+                0.72333199, 0.0000031, 0.00677323, -0.00004107, 3.39471484,
+                -0.0007889, 181.97973, 58517.8156, 131.53298, 0.05679862, 76.68069,
+                -0.27801347,
+            ],
+            earth: [
+                1.00000011, 0.0000039, 0.01671022, -0.00004392, -0.00001531,
+                -0.01294668, 100.46435, 35999.37285, 102.94719, 0.57533616, 0.0, 0.0,
+            ],
+            mars: [
+                1.52366231, 0.00001847, 0.09341233, 0.00007882, 1.85061, -0.00814794,
+                355.45332, 19140.29934, 336.04084, 0.44382465, 49.57854, -0.29251983,
+            ],
+            jupiter: [
+                5.202887, -0.00011607, 0.04839266, -0.00013253, 1.3053, -0.00181,
+                34.40438, 3034.74612, 14.75385, 0.21252668, 100.55615, 0.20469106,
+            ],
+            saturn: [
+                9.536675, -0.0012506, 0.0541506, -0.00050991, 2.48446, 0.00193609,
+                49.94432, 1222.49362, 92.59887, -0.41897216, 113.66242, -0.28867794,
+            ],
+            uranus: [
+                19.18916469, -0.00196176, 0.04716771, -0.00004397, 0.76986,
+                -0.00240112, 313.23218, 428.48202, 170.96219, 0.40805281, 74.00599,
+                0.0424007,
+            ],
+            neptune: [
+                30.06992276, 0.00026291, 0.00858587, 0.00005105, 1.76917, 0.00035372,
+                304.88003, 218.45945, 44.97135, -0.32241464, 131.78394, -0.00508664,
+            ],
+            pluto: [
+                39.48211675, -0.00078605, 0.2488273, 0.00004, 17.14001, 0.0,
+                238.92904, 145.08, 224.06892, 0.3, 110.30394, -0.05,
+            ],
+        };
+        function solveKepler(M, e) {
+            M = M - TAU * Math.floor(M / TAU);
+            let Ee = e < 0.8 ? M : Math.PI;
+            for (let i = 0; i < 12; i++) {
+                const d = (Ee - e * Math.sin(Ee) - M) / (1 - e * Math.cos(Ee));
+                Ee -= d;
+                if (Math.abs(d) < 1e-11) break;
+            }
+            return Ee;
+        }
+        /* heliocentric ecliptic (AU) → world (x=X, y=Z_ecl, z=-Y_ecl)  ⤴ north is up */
+        function orbitXYYE(el, T, out) {
+            const a = el[0] + el[1] * T,
+                e = clamp(el[2] + el[3] * T, 0, 0.95);
+            const I = el[4] + el[5] * T,
+                wn = el[10] + el[11] * T,
+                w = el[8] + el[9] * T;
+            const L = (el[6] + el[7] * T) * D2R;
+            const M = L - w;
+            const Ee = solveKepler(M, e);
+            const xv = a * (Math.cos(Ee) - e),
+                yv = a * Math.sqrt(1 - e * e) * Math.sin(Ee);
+            const wp = w - wn;
+            const cw = Math.cos(wp),
+                sw = Math.sin(wp),
+                ci = Math.cos(I),
+                si = Math.sin(I);
+            const cn = Math.cos(wn),
+                sn = Math.sin(wn);
+            const X =
+                (cw * cn - sw * sn * ci) * xv + (-sw * cn - cw * sn * ci) * yv;
+            const Y = sw * si * xv + cw * si * yv;
+            const Z =
+                (cw * sn + sw * cn * ci) * xv + (-sw * sn + cw * cn * ci) * yv;
+            out.set(X, Z, -Y);
+            return out;
+        }
+
+        /* ── display scaling ──────────────────────────────────────────────────── */
+        const AUBASE = 40;
+        let comp = 0.62;
+        const scalePos = (v) => {
+            const r = v.length();
+            return r < 1e-9 ? 0 : AUBASE * Math.pow(r, comp - 1);
+        };
+
+        /* ════════════════ renderer / scene ════════════════ */
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: "high-performance",
+        });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setClearColor(0x04060c);
+        renderer.logarithmicDepthBuffer = true;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        document.body.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(
+            50,
+            innerWidth / innerHeight,
+            0.02,
+            60000,
+        );
+        camera.position.set(0, 118, 214);
+        scene.add(camera);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.075;
+        controls.minDistance = 0.1;
+        controls.maxDistance = 2600;
+        controls.rotateSpeed = 0.75;
+        controls.zoomSpeed = 0.9;
+
+        const SUN = new THREE.PointLight(0xfff3e2, 2.6, 0, 0); // decay 0 = uniform; slider changes the lie
+        SUN.castShadow = true;
+        SUN.shadow.mapSize.set(2048, 2048);
+        SUN.shadow.camera.near = 0.4;
+        SUN.shadow.camera.far = 700;
+        SUN.shadow.bias = -0.0006;
+        SUN.shadow.normalBias = 0.02;
+        scene.add(SUN);
+        scene.add(new THREE.AmbientLight(0x0a1420, 0.45));
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const BLOOM = new UnrealBloomPass(
+            new THREE.Vector2(innerWidth, innerHeight),
+            0.7,
+            0.8,
+            0.72,
+        );
+        composer.addPass(BLOOM);
+        composer.addPass(new OutputPass());
+
+        /* ════════════════ deep field ════════════════ */
+        const RSTAR = 22000;
+        function starField(n, size, pow) {
+            const pos = new Float32Array(n * 3),
+                col = new Float32Array(n * 3);
+            const pal = [
+                [0.6, 0.7, 1],
+                [0.8, 0.86, 1],
+                [1, 1, 1],
+                [1, 0.95, 0.84],
+                [1, 0.85, 0.66],
+                [1, 0.7, 0.56],
+            ];
+            const incl = 0.42,
+                ci = Math.cos(incl),
+                sn = Math.sin(incl);
+            for (let i = 0; i < n; i++) {
+                const lon = rnd() * TAU;
+                let lat =
+                    ((rnd() + rnd() + rnd() - 1.5) / 1.5) * (rnd() < 0.24 ? 1.6 : 0.42);
+                lat = clamp(lat, -0.9, 0.9);
+                const cl = Math.cos(lat * 1.2),
+                    sy = Math.sin(lat * 1.2);
+                const x = cl * Math.cos(lon),
+                    z = cl * Math.sin(lon);
+                pos[i * 3] = x * RSTAR;
+                pos[i * 3 + 1] = (sy * ci - z * sn) * RSTAR;
+                pos[i * 3 + 2] = (sy * sn + z * ci) * -RSTAR;
+                const p = pal[(rnd() * pal.length) | 0],
+                    m = mix(0.5, 1, Math.pow(rnd(), pow));
+                col[i * 3] = p[0] * m;
+                col[i * 3 + 1] = p[1] * m;
+                col[i * 3 + 2] = p[2] * m;
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+            const mat = new THREE.PointsMaterial({
+                size,
+                sizeAttenuation: false,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.95,
+                depthWrite: false,
+                depthTest: true,
+            });
+            mat.blending = THREE.AdditiveBlending;
+            const pts = new THREE.Points(g, mat);
+            pts.frustumCulled = false;
+            return pts;
+        }
+        const starsDim = starField(14000, 1.3, 1.0);
+        const starsBright = starField(650, 3.0, 3.0);
+        scene.add(starsDim, starsBright);
+
+        const galaxy = (() => {
+            const t = paint(1024, 512, (x, y, z) => {
+                const band = Math.exp(-Math.pow(y * 3.6, 2));
+                const clump = Math.pow(
+                    clamp(fbm(x * 3, y * 9, z * 3, 6) * 0.5 + 0.5, 0, 1),
+                    2.2,
+                );
+                const dust = Math.pow(clamp(ridged(x * 7, y * 7, z * 7, 5), 0, 1), 3);
+                const a =
+                    clamp(band * (0.28 + 0.72 * clump - 0.55 * dust), 0, 1) * 255;
+                return [a, a * 0.95, a * 0.84];
+            });
+            const m = new THREE.Mesh(
+                new THREE.SphereGeometry(26000, 40, 24),
+                new THREE.MeshBasicMaterial({
+                    map: t,
+                    transparent: true,
+                    opacity: 0.05,
+                    side: THREE.BackSide,
+                    depthWrite: false,
+                    depthTest: true,
+                    blending: THREE.AdditiveBlending,
+                }),
+            );
+            m.rotation.z = 0.42;
+            m.frustumCulled = false;
+            return m;
+        })();
+        scene.add(galaxy);
+
+        /* ════════════════ the sun ════════════════ */
+        const SUN_R = 8;
+        const sunTex = paint(768, 384, (x, y, z) => {
+            const g = fbm(x * 9, y * 9, z * 9, 5);
+            const g2 = ridged(x * 26, y * 26, z * 26, 4);
+            const v = 0.5 + g * 0.55 + (g2 - 0.5) * 0.35;
+            return ramp(
+                [
+                    [0, [122, 34, 6]],
+                    [0.38, [226, 106, 20]],
+                    [0.6, [255, 174, 64]],
+                    [0.8, [255, 226, 148]],
+                    [1, [255, 250, 226]],
+                ],
+                v,
+            );
+        });
+        const sun = new THREE.Mesh(
+            new THREE.SphereGeometry(SUN_R, 64, 48),
+            new THREE.MeshBasicMaterial({ map: sunTex }),
+        );
+        scene.add(sun);
+
+        function glowSprite(inner, outer, size, op) {
+            const c = document.createElement("canvas");
+            c.width = c.height = 128;
+            const g = c.getContext("2d"),
+                rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+            rg.addColorStop(0, inner);
+            rg.addColorStop(0.28, outer);
+            rg.addColorStop(1, "rgba(0,0,0,0)");
+            g.fillStyle = rg;
+            g.fillRect(0, 0, 128, 128);
+            const s = new THREE.Sprite(
+                new THREE.SpriteMaterial({
+                    map: new THREE.CanvasTexture(c),
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: op,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending,
+                }),
+            );
+            s.scale.setScalar(size);
+            s.frustumCulled = false;
+            return s;
+        }
+        const sunGlow = glowSprite(
+            "rgba(255,236,190,1)",
+            "rgba(255,150,60,0.36)",
+            SUN_R * 11,
+            0.85,
+        );
+        scene.add(sunGlow);
+
+        /* atmosphere shell: fresnel limb glow, correctly darkened on the night side */
+        const ATMO_V = `
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  varying vec3 vWN; varying vec3 vVE;
+  void main(){
+    vWN = normalize(mat3(modelMatrix)*normal);
+    vec4 mv = modelViewMatrix*vec4(position,1.0);
+    vVE = normalize(-mv.xyz);
+    gl_Position = projectionMatrix*mv;
+    #include <logdepthbuf_vertex>
+  }`;
+        const ATMO_F = `
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  uniform vec3 uC; uniform float uS,uP; uniform vec3 uSun;
+  varying vec3 vWN; varying vec3 vVE;
+  void main(){
+    #include <logdepthbuf_fragment>
+    float f   = pow(1.0 - max(dot(normalize(vWN),normalize(vVE)),0.0), uP);
+    float lit = smoothstep(-0.40, 0.35, dot(normalize(vWN), uSun));
+    float o   = f*uS*(0.06 + 1.10*lit);
+    gl_FragColor = vec4(uC*o, o);
+  }`;
+
+        /* ════════════════ the catalogue ════════════════ */
+        const P = [
+            {
+                key: "mercury",
+                label: "Mercury",
+                r: 0.42,
+                tilt: 0.03,
+                spin: 58.646,
+                tw: 512,
+                fact: "a 0.387 AU · year 88.0 d · rotation 58.6 d\nR 2 440 km · −180 °C to 430 °C · no air worth the name",
+                surf: {
+                    f: 17,
+                    crater: 0.85,
+                    crf: 42,
+                    pal: [
+                        [0, [58, 54, 50]],
+                        [0.45, [112, 106, 98]],
+                        [0.72, [158, 152, 142]],
+                        [1, [196, 190, 180]],
+                    ],
+                },
+            },
+
+            {
+                key: "venus",
+                label: "Venus",
+                r: 0.97,
+                tilt: 177.4,
+                spin: -243.02,
+                tw: 512,
+                atmo: { c: 0xf6dfa4, s: 0.55, p: 2.6, rr: 1.045 },
+                fact: "a 0.723 AU · year 224.7 d · rotation 243 d BACKWARDS\nR 6 052 km · 464 °C · crushed under sulphuric cloud",
+                surf: {
+                    f: 6,
+                    pal: [
+                        [0, [172, 138, 68]],
+                        [0.4, [214, 186, 112]],
+                        [0.7, [240, 222, 158]],
+                        [1, [252, 242, 206]],
+                    ],
+                },
+            },
+
+            {
+                key: "earth",
+                label: "Earth",
+                r: 1.0,
+                tilt: 23.44,
+                spin: 0.99726,
+                tw: 768,
+                earth: true,
+                clouds: true,
+                atmo: { c: 0x86b8ef, s: 0.85, p: 2.4, rr: 1.035 },
+                fact: "a 1.000 AU · year 365.26 d · rotation 23 h 56 m · R 6 371 km\nthe only one of these that has an afternoon colour",
+            },
+
+            {
+                key: "mars",
+                label: "Mars",
+                r: 0.55,
+                tilt: 25.19,
+                spin: 1.02596,
+                tw: 512,
+                atmo: { c: 0xe8a878, s: 0.3, p: 2.8, rr: 1.035 },
+                fact: "a 1.524 AU · year 687 d · rotation 24 h 37 m · R 3 390 km\n−140 °C to 20 °C · two potatoes with craters for moons",
+                surf: {
+                    f: 9,
+                    crater: 0.35,
+                    crf: 26,
+                    cap: 0.8,
+                    vein: [190, 120, 70],
+                    pal: [
+                        [0, [96, 48, 28]],
+                        [0.4, [150, 80, 44]],
+                        [0.7, [192, 116, 70]],
+                        [1, [222, 158, 110]],
+                    ],
+                },
+            },
+
+            {
+                key: "jupiter",
+                label: "Jupiter",
+                r: 3.4,
+                tilt: 3.13,
+                spin: 0.41354,
+                tw: 512,
+                ring: { i: 1.42, o: 1.8, faint: true },
+                atmo: { c: 0xd8b48c, s: 0.28, p: 3, rr: 1.02 },
+                fact: "a 5.204 AU · year 11.86 y · rotation 9 h 56 m · R 69 911 km\nmore than 2.5× the mass of every other planet combined",
+                band: {
+                    n: 26,
+                    tf: 1.6,
+                    warp: 0.16,
+                    spot: [0.7, -0.24, 0.66, 0.3, [196, 96, 62]],
+                    pal: [
+                        [0, [92, 64, 42]],
+                        [0.34, [176, 132, 88]],
+                        [0.55, [222, 190, 146]],
+                        [0.72, [246, 226, 190]],
+                        [0.86, [166, 120, 80]],
+                        [1, [104, 72, 48]],
+                    ],
+                },
+            },
+
+            {
+                key: "saturn",
+                label: "Saturn",
+                r: 3.0,
+                tilt: 26.73,
+                spin: 0.44401,
+                tw: 512,
+                ring: { i: 1.24, o: 2.3 },
+                atmo: { c: 0xe6cf9a, s: 0.26, p: 3, rr: 1.02 },
+                fact: "a 9.537 AU · year 29.4 y · rotation 10 h 39 m · R 58 232 km\ndensity 0.69 g/cm³ — it would float, given a bath big enough",
+                band: {
+                    n: 34,
+                    tf: 1.5,
+                    warp: 0.1,
+                    pal: [
+                        [0, [126, 102, 58]],
+                        [0.3, [190, 160, 104]],
+                        [0.55, [226, 200, 150]],
+                        [0.75, [240, 222, 178]],
+                        [1, [198, 168, 120]],
+                    ],
+                },
+            },
+
+            {
+                key: "uranus",
+                label: "Uranus",
+                r: 1.9,
+                tilt: 97.77,
+                spin: -0.71833,
+                tw: 512,
+                ring: { i: 1.64, o: 2.0, dark: true },
+                atmo: { c: 0x9fdce8, s: 0.42, p: 2.6, rr: 1.04 },
+                fact: "a 19.19 AU · year 84.0 y · rotation 17 h 14 m BACKWARDS\nR 25 362 km · rolls on its side; so do the rings",
+                band: {
+                    n: 12,
+                    tf: 1.2,
+                    warp: 0.06,
+                    pal: [
+                        [0, [64, 124, 142]],
+                        [0.5, [112, 178, 196]],
+                        [1, [168, 214, 224]],
+                    ],
+                },
+            },
+
+            {
+                key: "neptune",
+                label: "Neptune",
+                r: 1.85,
+                tilt: 28.32,
+                spin: 0.67125,
+                tw: 512,
+                atmo: { c: 0x7fb4f0, s: 0.5, p: 2.6, rr: 1.04 },
+                fact: "a 30.07 AU · year 164.8 y · rotation 16 h 06 m · R 24 622 km\nwinds to 2 100 km/h — the fastest anything has",
+                band: {
+                    n: 16,
+                    tf: 1.3,
+                    warp: 0.09,
+                    spot: [0.6, -0.2, 0.7, 0.24, [40, 66, 120]],
+                    pal: [
+                        [0, [30, 58, 128]],
+                        [0.5, [62, 102, 180]],
+                        [0.78, [110, 152, 214]],
+                        [1, [164, 196, 238]],
+                    ],
+                },
+            },
+
+            {
+                key: "pluto",
+                label: "Pluto",
+                r: 0.34,
+                tilt: 122.5,
+                spin: -6.3872,
+                tw: 384,
+                atmo: { c: 0xcfc4b4, s: 0.16, p: 3, rr: 1.05 },
+                fact: "a 39.5 AU · year 248 y · rotation 6 d 09 h BACKWARDS · R 1 188 km\na 6.4-day dance with Charon. still one of us.",
+                surf: {
+                    f: 11,
+                    crater: 0.5,
+                    crf: 30,
+                    pal: [
+                        [0, [104, 88, 74]],
+                        [0.45, [166, 146, 124]],
+                        [0.7, [206, 194, 176]],
+                        [1, [236, 232, 222]],
+                    ],
+                },
+            },
+        ];
+
+        const MOONS = {
+            earth: [
+                {
+                    n: "Moon",
+                    r: 0.27,
+                    d: 5.5,
+                    p: 27.322,
+                    inc: 0.09,
+                    pal: [
+                        [0, [60, 60, 62]],
+                        [0.5, [128, 126, 124]],
+                        [0.75, [170, 168, 166]],
+                        [1, [205, 203, 200]],
+                    ],
+                    crater: 0.55,
+                },
+            ],
+            mars: [
+                {
+                    n: "Phobos",
+                    r: 0.062,
+                    d: 2.6,
+                    p: 0.319,
+                    inc: 0.03,
+                    crater: 0.85,
+                    pal: [
+                        [0, [70, 58, 50]],
+                        [0.5, [122, 108, 98]],
+                        [1, [160, 148, 136]],
+                    ],
+                    note: "orbits faster than Mars turns — it rises in the west",
+                },
+                {
+                    n: "Deimos",
+                    r: 0.046,
+                    d: 4.8,
+                    p: 1.263,
+                    inc: 0.04,
+                    crater: 0.7,
+                    pal: [
+                        [0, [64, 56, 48]],
+                        [0.5, [116, 104, 94]],
+                        [1, [152, 140, 128]],
+                    ],
+                },
+            ],
+            jupiter: [
+                {
+                    n: "Io",
+                    r: 0.24,
+                    d: 2.8,
+                    p: 1.769,
+                    inc: 0.03,
+                    vein: [150, 72, 20],
+                    pal: [
+                        [0, [188, 150, 24]],
+                        [0.4, [242, 214, 96]],
+                        [0.7, [255, 244, 182]],
+                        [1, [120, 68, 22]],
+                    ],
+                    note: "sulphur; the most volcanically worked-over body known",
+                },
+                {
+                    n: "Europa",
+                    r: 0.21,
+                    d: 3.9,
+                    p: 3.551,
+                    inc: 0.03,
+                    vein: [150, 102, 74],
+                    pal: [
+                        [0, [196, 180, 164]],
+                        [0.5, [232, 224, 212]],
+                        [1, [252, 250, 246]],
+                    ],
+                    note: "an ice shell over a salt ocean",
+                },
+                {
+                    n: "Ganymede",
+                    r: 0.34,
+                    d: 5.4,
+                    p: 7.155,
+                    inc: 0.04,
+                    crater: 0.5,
+                    pal: [
+                        [0, [96, 90, 84]],
+                        [0.5, [152, 146, 138]],
+                        [1, [196, 192, 186]],
+                    ],
+                    note: "larger than Mercury; has its own magnetic field",
+                },
+                {
+                    n: "Callisto",
+                    r: 0.32,
+                    d: 7.6,
+                    p: 16.689,
+                    inc: 0.05,
+                    crater: 0.85,
+                    pal: [
+                        [0, [62, 58, 54]],
+                        [0.5, [110, 104, 96]],
+                        [1, [158, 152, 142]],
+                    ],
+                    note: "the most cratered surface in the solar system",
+                },
+            ],
+            saturn: [
+                {
+                    n: "Mimas",
+                    r: 0.07,
+                    d: 2.5,
+                    p: 0.942,
+                    inc: 0.03,
+                    crater: 0.9,
+                    pal: [
+                        [0, [96, 96, 98]],
+                        [0.5, [158, 158, 160]],
+                        [1, [206, 206, 208]],
+                    ],
+                    note: "Herschel crater — a frog-faced world",
+                },
+                {
+                    n: "Enceladus",
+                    r: 0.09,
+                    d: 3.3,
+                    p: 1.614,
+                    inc: 0.02,
+                    pal: [
+                        [0, [206, 212, 216]],
+                        [0.5, [240, 242, 244]],
+                        [1, [255, 255, 255]],
+                    ],
+                    note: "south-pole plumes: water and salt, thrown into space",
+                },
+                {
+                    n: "Rhea",
+                    r: 0.14,
+                    d: 4.7,
+                    p: 3.069,
+                    inc: 0.04,
+                    crater: 0.7,
+                    pal: [
+                        [0, [110, 112, 114]],
+                        [0.5, [170, 172, 174]],
+                        [1, [214, 216, 218]],
+                    ],
+                },
+                {
+                    n: "Titan",
+                    r: 0.24,
+                    d: 6.7,
+                    p: 15.945,
+                    inc: 0.03,
+                    pal: [
+                        [0, [150, 92, 26]],
+                        [0.5, [214, 152, 54]],
+                        [1, [246, 200, 112]],
+                    ],
+                    note: "methane haze; rivers and lakes of wet gas",
+                },
+            ],
+            uranus: [
+                {
+                    n: "Miranda",
+                    r: 0.07,
+                    d: 2.9,
+                    p: 1.413,
+                    inc: 0.06,
+                    crater: 0.6,
+                    pal: [
+                        [0, [104, 104, 108]],
+                        [0.5, [164, 166, 170]],
+                        [1, [212, 214, 216]],
+                    ],
+                },
+                {
+                    n: "Ariel",
+                    r: 0.09,
+                    d: 4.0,
+                    p: 4.144,
+                    inc: 0.04,
+                    crater: 0.5,
+                    pal: [
+                        [0, [120, 114, 110]],
+                        [0.5, [184, 180, 176]],
+                        [1, [226, 224, 222]],
+                    ],
+                },
+                {
+                    n: "Umbriel",
+                    r: 0.1,
+                    d: 5.3,
+                    p: 7.144,
+                    inc: 0.05,
+                    crater: 0.7,
+                    pal: [
+                        [0, [58, 58, 62]],
+                        [0.5, [112, 112, 118]],
+                        [1, [158, 158, 164]],
+                    ],
+                },
+                {
+                    n: "Titania",
+                    r: 0.13,
+                    d: 6.9,
+                    p: 8.706,
+                    inc: 0.05,
+                    crater: 0.6,
+                    pal: [
+                        [0, [92, 88, 86]],
+                        [0.5, [150, 146, 144]],
+                        [1, [196, 192, 190]],
+                    ],
+                },
+            ],
+            neptune: [
+                {
+                    n: "Triton",
+                    r: 0.15,
+                    d: 4.3,
+                    p: 5.877,
+                    inc: 0.05,
+                    retro: true,
+                    pal: [
+                        [0, [188, 170, 164]],
+                        [0.5, [226, 214, 208]],
+                        [1, [250, 246, 244]],
+                    ],
+                    note: "orbits BACKWARDS — a captured Kuiper-belt object",
+                },
+                {
+                    n: "Nereid",
+                    r: 0.06,
+                    d: 8.6,
+                    p: 360.13,
+                    inc: 0.12,
+                    crater: 0.5,
+                    pal: [
+                        [0, [96, 92, 88]],
+                        [0.5, [150, 146, 140]],
+                        [1, [196, 192, 186]],
+                    ],
+                    note: "one of the most eccentric moon orbits known",
+                },
+            ],
+            pluto: [
+                {
+                    n: "Charon",
+                    r: 0.13,
+                    d: 4.8,
+                    p: 6.387,
+                    inc: 0.02,
+                    crater: 0.5,
+                    pal: [
+                        [0, [86, 78, 72]],
+                        [0.5, [142, 134, 126]],
+                        [1, [188, 182, 174]],
+                    ],
+                    note: "tidally locked to Pluto; the barycentre lies outside both",
+                },
+            ],
+        };
+
+        /* ════════════════ rings ════════════════ */
+        function makeRing(inner, outer, cfg) {
+            const g = new THREE.RingGeometry(inner, outer, 180, 4);
+            const pos = g.attributes.position,
+                uv = g.attributes.uv;
+            for (let i = 0; i < pos.count; i++) {
+                const r = Math.hypot(pos.getX(i), pos.getY(i));
+                uv.setXY(i, (r - inner) / (outer - inner), 0.5);
+            }
+            const N = 512,
+                aT = new Uint8Array(N * 4),
+                cT = new Uint8Array(N * 4);
+            const dust = cfg.dark
+                ? [128, 148, 158]
+                : cfg.faint
+                    ? [190, 172, 142]
+                    : [214, 190, 150];
+            for (let i = 0; i < N; i++) {
+                const t = i / (N - 1),
+                    o = i * 4;
+                let a;
+                if (cfg.dark) a = 0.42 * Math.pow(t, 0.4);
+                else if (cfg.faint)
+                    a = 0.17 * (1 - Math.pow(Math.abs(t * 2 - 1), 1.2));
+                else {
+                    a = 0.9 - 0.25 * Math.pow(Math.abs(t * 2 - 1), 2);
+                    a *= sstep(0, 0.06, t) * (1 - sstep(0.94, 0.995, t));
+                    a *= 0.08 + 0.92 * sstep(0.015, 0.05, Math.abs(t - 0.53)); // the Cassini Division
+                    a *= 0.7 + 0.3 * Math.sin(t * 150);
+                    a *= 0.84 + 0.16 * Math.sin(t * 61 + 1.3);
+                }
+                const v = clamp(a, 0, 1) * 255;
+                aT[o] = aT[o + 1] = aT[o + 2] = aT[o + 3] = 255; // alpha rides the map's alpha
+                aT[o + 3] = v;
+                const k =
+                    0.62 +
+                    0.38 * (0.5 + 0.5 * Math.sin(t * 240)) * (cfg.dark ? 0.4 : 1);
+                cT[o] = dust[0] * k;
+                cT[o + 1] = dust[1] * k;
+                cT[o + 2] = dust[2] * k;
+                cT[o + 3] = 255;
+            }
+            const alpha = new THREE.DataTexture(aT, N, 1);
+            alpha.needsUpdate = true;
+            alpha.wrapS = alpha.wrapT = THREE.ClampToEdgeWrapping;
+            alpha.colorSpace = THREE.NoColorSpace;
+            const cmap = new THREE.DataTexture(cT, N, 1);
+            cmap.needsUpdate = true;
+            cmap.colorSpace = THREE.SRGBColorSpace;
+            const m = new THREE.Mesh(
+                g,
+                new THREE.MeshStandardMaterial({
+                    map: cmap,
+                    transparent: true,
+                    alphaTest: cfg.dark ? 0.02 : 0.12,
+                    roughness: 1,
+                    metalness: 0,
+                    side: THREE.DoubleSide,
+                    emissiveMap: cmap,
+                    emissive: 0x2a221a,
+                    emissiveIntensity: cfg.dark ? 0.5 : 1,
+                }),
+            );
+            m.rotation.x = -Math.PI / 2;
+            m.castShadow = !cfg.faint;
+            m.receiveShadow = true;
+            return m;
+        }
+
+        /* ════════════════ build ════════════════ */
+        const bodies = [],
+            pickables = [];
+
+        function addPick(mesh, info) {
+            mesh.userData.pick = info;
+            info.object = mesh;
+            pickables.push(mesh);
+            return mesh;
+        }
+
+        async function build() {
+            const loadT = document.getElementById("loadT");
+            const frame = () => new Promise((r) => requestAnimationFrame(r));
+            const sphere = new THREE.SphereGeometry(1, 56, 40);
+            const moonSphere = new THREE.SphereGeometry(1, 28, 20);
+
+            for (let pi = 0; pi < P.length; pi++) {
+                const def = P[pi];
+                loadT.textContent = "building " + def.label.toLowerCase() + "…";
+                await frame();
+
+                const anchor = new THREE.Object3D();
+                scene.add(anchor); // orbital position
+                const tiltG = new THREE.Object3D();
+                anchor.add(tiltG); // axial tilt, rings + moons live here
+                const spinG = new THREE.Object3D();
+                tiltG.add(spinG); // daily rotation
+
+                let map;
+                if (def.earth) map = paint(def.tw, def.tw / 2, surfaceEarth);
+                else if (def.band)
+                    map = paint(def.tw, def.tw / 2, surfaceBand(def.band));
+                else map = paint(def.tw, def.tw / 2, surfaceRock(def.surf));
+
+                const mat = new THREE.MeshStandardMaterial({
+                    map,
+                    roughness: 1,
+                    metalness: 0,
+                });
+
+                if (def.earth) {
+                    mat.emissive = new THREE.Color(0xffffff);
+                    mat.emissiveIntensity = 0.9;
+                    mat.emissiveMap = earthLights(512, 256);
+                    mat.onBeforeCompile = (sh) => {
+                        sh.uniforms.uSunW = { value: new THREE.Vector3(1, 0, 0) };
+                        sh.vertexShader = sh.vertexShader
+                            .replace(
+                                "#include <common>",
+                                "#include <common>\nvarying vec3 vWN;",
+                            )
+                            .replace(
+                                "#include <begin_vertex>",
+                                "#include <begin_vertex>\nvWN = normalize(mat3(modelMatrix)*objectNormal);",
+                            );
+                        sh.fragmentShader = sh.fragmentShader
+                            .replace(
+                                "#include <common>",
+                                "#include <common>\nvarying vec3 vWN;\nuniform vec3 uSunW;",
+                            )
+                            .replace(
+                                "#include <emissivemap_fragment>",
+                                "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= smoothstep(0.14,-0.10,dot(normalize(vWN),uSunW));",
+                            );
+                        def._earthShader = sh;
+                    };
+                }
+
+                const mesh = new THREE.Mesh(sphere, mat);
+                mesh.scale.setScalar(def.r);
+                mesh.castShadow = mesh.receiveShadow = true;
+                spinG.add(mesh);
+
+                if (def.ring)
+                    tiltG.add(
+                        makeRing(def.r * def.ring.i, def.r * def.ring.o, def.ring),
+                    );
+
+                if (def.atmo) {
+                    const a = def.atmo;
+                    const shell = new THREE.Mesh(
+                        new THREE.SphereGeometry(def.r * a.rr, 44, 30),
+                        new THREE.ShaderMaterial({
+                            uniforms: {
+                                uC: { value: new THREE.Color(a.c) },
+                                uS: { value: a.s },
+                                uP: { value: a.p },
+                                uSun: { value: new THREE.Vector3(1, 0, 0) },
+                            },
+                            vertexShader: ATMO_V,
+                            fragmentShader: ATMO_F,
+                            transparent: true,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false,
+                            side: THREE.BackSide,
+                        }),
+                    );
+                    tiltG.add(shell);
+                    def._atmoMat = shell.material;
+                }
+
+                if (def.clouds) {
+                    const ct = paint(512, 256, (x, y, z) => {
+                        const n = fbm(x * 2.4, y * 6.4, z * 2.4, 5, 0.55);
+                        const b =
+                            clamp(
+                                sstep(0.05, 0.42, n + 0.28 * fbm(x * 8, y * 8, z * 8, 4)),
+                                0,
+                                1,
+                            ) * 255;
+                        return [b, b, b];
+                    });
+                    ct.colorSpace = THREE.NoColorSpace;
+                    const cm = new THREE.Mesh(
+                        new THREE.SphereGeometry(def.r * 1.014, 48, 32),
+                        new THREE.MeshStandardMaterial({
+                            alphaMap: ct,
+                            transparent: true,
+                            opacity: 0.94,
+                            roughness: 1,
+                            metalness: 0,
+                            depthWrite: false,
+                            color: 0xffffff,
+                            emissive: 0x101418,
+                            emissiveIntensity: 0.4,
+                        }),
+                    );
+                    cm.receiveShadow = true;
+                    spinG.add(cm);
+                    def._clouds = cm;
+                }
+
+                /* moons — real periods, real ordering, Triton backwards, all tidally locked */
+                const moons = [];
+                for (const md of MOONS[def.key] || []) {
+                    const small = md.r < 0.15;
+                    const mm = new THREE.Mesh(
+                        moonSphere,
+                        new THREE.MeshStandardMaterial({
+                            map: paint(
+                                small ? 256 : 384,
+                                small ? 128 : 192,
+                                surfaceRock({
+                                    f: 22,
+                                    crater: md.crater || 0.5,
+                                    crf: small ? 44 : 30,
+                                    vein: md.vein,
+                                    pal: md.pal,
+                                }),
+                            ),
+                            roughness: 1,
+                            metalness: 0,
+                        }),
+                    );
+                    mm.scale.setScalar(md.r);
+                    mm.castShadow = mm.receiveShadow = true;
+                    tiltG.add(mm);
+                    const rec = {
+                        ...md,
+                        mesh: mm,
+                        phase: rnd() * TAU,
+                        planet: def,
+                        key: md.n,
+                    };
+                    moons.push(rec);
+                    const proxy = pickProxy(1, {
+                        label: md.n,
+                        kind: "moon",
+                        r: md.r,
+                        fact: md.note || "",
+                        target: mm,
+                        homedir: def.key,
+                    });
+                    addPick(proxy, proxy.userData.pick);
+                    rec.proxy = proxy;
+                }
+
+                /* orbit path, 385 samples, redrawn when spacing changes */
+                const lg = new THREE.BufferGeometry();
+                lg.setAttribute(
+                    "position",
+                    new THREE.BufferAttribute(new Float32Array(385 * 3), 3),
+                );
+                const line = new THREE.Line(
+                    lg,
+                    new THREE.LineBasicMaterial({
+                        color: 0x36465e,
+                        transparent: true,
+                        opacity: 0.55,
+                    }),
+                );
+                line.frustumCulled = false;
+                scene.add(line);
+
+                const proxy = pickProxy(1, {
+                    label: def.label,
+                    kind: "planet",
+                    r: def.r,
+                    fact: def.fact,
+                    target: anchor,
+                    homedir: def.key,
+                });
+                addPick(proxy, proxy.userData.pick);
+
+                bodies.push({
+                    def,
+                    anchor,
+                    tiltG,
+                    spinG,
+                    mesh,
+                    moons,
+                    line,
+                    proxy,
+                    world: new THREE.Vector3(),
+                });
+            }
+            loadT.textContent = "…";
+            return { sphere, moonSphere };
+        }
+
+        function pickProxy(radius, info) {
+            const m = new THREE.Mesh(
+                new THREE.SphereGeometry(1, 10, 8),
+                new THREE.MeshBasicMaterial({ visible: false, depthWrite: false }),
+            );
+            m.userData.radius = radius;
+            m.userData.pick = info; // ← the missing line
+            return m;
+        }
+
+        const GEO = await build();
+
+        /* sun and the comet get picks too */
+        const sunProxy = new THREE.Mesh(
+            new THREE.SphereGeometry(1, 10, 8),
+            new THREE.MeshBasicMaterial({ visible: false, depthWrite: false }),
+        );
+        sunProxy.userData.radius = SUN_R * 1.6;
+        addPick(sunProxy, {
+            label: "Sun",
+            kind: "star",
+            r: SUN_R,
+            fact: "G2V · 5 772 K · 99.86 % of the system’s mass",
+            target: sun,
+            homedir: "sun",
+        });
+        scene.add(sunProxy);
+
+        /* ════════════════ asteroid belt ════════════════ */
+        const NB = 1600;
+        function beltWeight(a) {
+            const gap = (c, w, it) => it * Math.exp(-Math.pow((a - c) / w, 2));
+            return clamp(
+                1 -
+                gap(2.5, 0.045, 0.86) -
+                gap(2.95, 0.035, 0.9) -
+                gap(2.82, 0.02, 0.62),
+                0.06,
+                1,
+            );
+        }
+        const beltData = [];
+        for (let i = 0; i < NB; i++) {
+            let a;
+            do {
+                a = 2.06 + rnd() * 1.34;
+            } while (rnd() > beltWeight(a));
+            beltData.push({
+                a,
+                e: rnd() * 0.19,
+                inc: (rnd() - 0.5) * 0.62,
+                M0: rnd() * TAU,
+                node: rnd() * TAU,
+                arg: rnd() * TAU,
+                s: 0.014 + Math.pow(rnd(), 3) * 0.055,
+            });
+        }
+        const belt = new THREE.InstancedMesh(
+            new THREE.IcosahedronGeometry(1, 0),
+            new THREE.MeshStandardMaterial({
+                color: 0x9b9488,
+                roughness: 1,
+                metalness: 0,
+                flatShading: true,
+            }),
+            NB,
+        );
+        belt.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        belt.frustumCulled = false;
+        belt.receiveShadow = true;
+        scene.add(belt);
+
+        /* ════════════════ Cael — the comet ════════════════
+     a = 17.8 AU · e = 0.967 · P = 75 y · q = 0.59 AU (inside Mercury's orbit).
+     named for the child on the way. it dives in from the dark and comes back. */
+        const COMET_E = [
+            17.834, 0, 0.96714, 0, 28.624, 0, 0, 0, 112.8, 0, 58.42, 0,
+        ];
+        const COMET_T_PERI = (Date.UTC(2026, 11, 2) - J2000) / 86400000;
+        const COMET_PERIOD = Math.pow(17.834, 1.5) * 365.25;
+
+        function cometSys(days, out) {
+            const el = COMET_E;
+            const a = el[0],
+                e = el[2],
+                I = el[4] * D2R,
+                w = el[8] * D2R,
+                n = el[10] * D2R;
+            const M = ((days - COMET_T_PERI) / COMET_PERIOD) * TAU;
+            const Ee = solveKepler(M, e);
+            const xv = a * (Math.cos(Ee) - e),
+                yv = a * Math.sqrt(1 - e * e) * Math.sin(Ee);
+            const cw = Math.cos(w),
+                sw = Math.sin(w),
+                ci = Math.cos(I),
+                si = Math.sin(I);
+            const cn = Math.cos(n),
+                sn = Math.sin(n);
+            return out.set(
+                (cw * cn - sw * sn * ci) * xv + (-sw * cn - cw * sn * ci) * yv,
+                sw * si * xv + cw * si * yv,
+                (cw * sn + sw * cn * ci) * xv + (-sw * sn + cw * cn * ci) * yv,
+            );
+        }
+        const cometAnchor = new THREE.Object3D();
+        scene.add(cometAnchor);
+        const nucleus = new THREE.Mesh(new THREE.IcosahedronGeometry(0.30, 0),
+            new THREE.MeshStandardMaterial({
+                color: 0xbfe6ff, roughness: 1, metalness: 0, flatShading: true,
+                emissive: 0x8fc9ff, emissiveIntensity: 1.1
+            }));
+        cometAnchor.add(nucleus);
+        const cometGlow = glowSprite('rgba(228,246,255,1)', 'rgba(150,205,255,0.32)', 3.0, 0.9);
+        cometAnchor.add(cometGlow);
+
+        cometAnchor.add(nucleus);
+
+        const softTex = (() => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 64;
+            const g = c.getContext("2d"),
+                rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            rg.addColorStop(0, "rgba(255,255,255,1)");
+            rg.addColorStop(0.32, "rgba(186,228,255,0.52)");
+            rg.addColorStop(1, "rgba(120,190,255,0)");
+            g.fillStyle = rg;
+            g.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+        })();
+        const coma = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+            map: softTex, size: 0.9, sizeAttenuation: true, transparent: true, depthWrite: false,
+            blending: THREE.AdditiveBlending, color: 0xbfe4ff
+        }));
+
+        coma.frustumCulled = false;
+        cometAnchor.add(coma);
+
+        const NT = 2400;
+        const tailRand = new Float32Array(NT * 4);
+        for (let i = 0; i < NT * 4; i++) tailRand[i] = rnd();
+        const tailPos = new Float32Array(NT * 3),
+            tailCol = new Float32Array(NT * 3);
+        const tailGeo = new THREE.BufferGeometry();
+        tailGeo.setAttribute("position", new THREE.BufferAttribute(tailPos, 3));
+        tailGeo.setAttribute("color", new THREE.BufferAttribute(tailCol, 3));
+        const tail = new THREE.Points(tailGeo, new THREE.PointsMaterial({
+            map: softTex, size: 0.4, sizeAttenuation: true, vertexColors: true, transparent: false,
+            opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+
+        tail.frustumCulled = false;
+        cometAnchor.add(tail);
+
+        const cometPath = new THREE.Line(
+            new THREE.BufferGeometry(),
+            new THREE.LineBasicMaterial({
+                color: 0x5a4778,
+                transparent: true,
+                opacity: 0.5,
+            }),
+        );
+        cometPath.geometry.setAttribute(
+            "position",
+            new THREE.BufferAttribute(new Float32Array(600 * 3), 3),
+        );
+        cometPath.frustumCulled = false;
+        scene.add(cometPath);
+
+        const cometProxy = new THREE.Mesh(
+            new THREE.SphereGeometry(1, 10, 8),
+            new THREE.MeshBasicMaterial({ visible: false, depthWrite: false }),
+        );
+        cometProxy.userData.radius = 1.4;
+        addPick(cometProxy, {
+            label: "Cael",
+            kind: "comet",
+            r: 0.06,
+            fact: "a 17.8 AU · e 0.967 · P 75 y · perihelion 0.59 AU\nnamed for the child on the way",
+            target: cometAnchor,
+            homedir: "comet",
+        });
+        scene.add(cometProxy);
+
+        /* ════════════════ time ════════════════ */
+        let simDays = (Date.now() - J2000) / 86400000;
+        let timeScale = 3.0,
+            paused = false;
+        const speedFromSlider = (v) => Math.pow(10, (v - 50) / 22);
+        const fmtSpeed = (s) =>
+            s < 1 / 24
+                ? (s * 1440).toFixed(0) + " min/s"
+                : s < 1
+                    ? (s * 24).toFixed(1) + " h/s"
+                    : s < 40
+                        ? s.toFixed(s < 10 ? 2 : 1) + " d/s"
+                        : (s / 30.44).toFixed(1) + " mo/s";
+        const dateOf = () => new Date(J2000 + simDays * 86400000);
+
+        /* ════════════════ UI ════════════════ */
+        const $ = (id) => document.getElementById(id);
+        const focusSel = $("focus");
+        const opt = (v, t) => {
+            const o = document.createElement("option");
+            o.value = v;
+            o.textContent = t;
+            return o;
+        };
+        focusSel.add(opt("", "— free camera —"));
+        focusSel.add(opt("sun", "Sun"));
+        bodies.forEach((b) => focusSel.add(opt(b.def.key, b.def.label)));
+        bodies.forEach((b) =>
+            b.moons.forEach((m) =>
+                focusSel.add(opt(b.def.key + "/" + m.n, "   ↳ " + m.n)),
+            ),
+        );
+        focusSel.add(opt("comet", "Cael  ☄"));
+
+        let focus = null,
+            focusInfo = null,
+            approaching = false;
+        let prevFocus = new THREE.Vector3();
+        const ui = {
+            orbits: true,
+            labels: true,
+            galaxy: true,
+            belt: true,
+            comet: true,
+        };
+
+        function bind(id, fn) {
+            const el = $(id);
+            const run = () => fn(el);
+            el.addEventListener("input", run);
+            run();
+        }
+        bind("speed", (el) => {
+            timeScale = speedFromSlider(+el.value);
+            $("speedOut").textContent = fmtSpeed(timeScale);
+        });
+        bind("comp", (el) => {
+            comp = +el.value;
+            $("compOut").textContent = comp.toFixed(2);
+            drawOrbits();
+        });
+        bind("decay", (el) => {
+            SUN.decay = +el.value;
+            $("decayOut").textContent = (+el.value).toFixed(2);
+        });
+
+        $("pauseBtn").onclick = () => {
+            paused = !paused;
+            $("pauseBtn").textContent = paused ? "resume" : "pause";
+        };
+        $("todayBtn").onclick = () => {
+            simDays = (Date.now() - J2000) / 86400000;
+        };
+        $("resetBtn").onclick = () => {
+            releaseFocus();
+            focusSel.value = "";
+            controls.target.set(0, 0, 0);
+            camera.position.set(0, 118, 214);
+        };
+        $("cOrbits").onchange = (e) => {
+            ui.orbits = e.target.checked;
+            bodies.forEach((b) => (b.line.visible = ui.orbits));
+            cometPath.visible = ui.orbits && ui.comet;
+        };
+        $("cLabels").onchange = (e) => {
+            ui.labels = e.target.checked;
+            if (!ui.labels) lab.clearRect(0, 0, innerWidth, innerHeight);
+        };
+        $("cGalaxy").onchange = (e) => {
+            ui.galaxy = e.target.checked;
+            galaxy.visible = ui.galaxy;
+        };
+        $("cBelt").onchange = (e) => {
+            ui.belt = e.target.checked;
+            belt.visible = ui.belt;
+        };
+        $("cComet").onchange = (e) => {
+            ui.comet = e.target.checked;
+            cometAnchor.visible = ui.comet;
+            cometPath.visible = ui.comet && ui.orbits;
+            cometProxy.visible = ui.comet;
+        };
+        $("cShadows").onchange = (e) => {
+            renderer.shadowMap.enabled = e.target.checked;
+            SUN.castShadow = e.target.checked;
+            scene.traverse((o) => {
+                if (o.material) o.material.needsUpdate = true;
+            });
+        };
+
+        function findInfo(homedir, name) {
+            return (
+                pickables.find(
+                    (p) =>
+                        p.userData.pick.homedir === homedir &&
+                        p.userData.pick.label === name,
+                )?.userData.pick || null
+            );
+        }
+        function select(homedir, name) {
+            const info = findInfo(homedir, name);
+            if (!info) return false;
+            focusInfo = info;
+            focus = info.target;
+            approaching = true;
+            return true;
+        }
+        function releaseFocus() {
+            approach = false;
+            focus = null;
+            focusInfo = null;
+            controls.minDistance = 0.1;
+        }
+
+        focusSel.onchange = () => {
+            const v = focusSel.value;
+            if (!v) {
+                releaseFocus();
+                return;
+            }
+            if (v === "sun") {
+                select("sun", "Sun");
+                return;
+            }
+            if (v === "comet") {
+                select("comet", "Cael");
+                return;
+            }
+            if (v.includes("/")) {
+                const [h, n] = v.split("/");
+                return void (select(h, n) || releaseFocus());
+            }
+            select(v, P.find((p) => p.key === v).label);
+        };
+
+        addEventListener("keydown", (e) => {
+            if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")
+                return;
+            const k = e.key.toLowerCase();
+            if (k === " ") {
+                e.preventDefault();
+                $("pauseBtn").click();
+                return;
+            }
+            if (k === "[") {
+                $("speed").value = Math.max(0, +$("speed").value - 6);
+                $("speed").dispatchEvent(new Event("input"));
+                return;
+            }
+            if (k === "]") {
+                $("speed").value = Math.min(100, +$("speed").value + 6);
+                $("speed").dispatchEvent(new Event("input"));
+                return;
+            }
+            if (k === "f") {
+                focusSel.value = "";
+                releaseFocus();
+                return;
+            }
+            if (k === "c") {
+                focusSel.value = "comet";
+                focusSel.dispatchEvent(new Event("change"));
+                return;
+            }
+            const n = "123456789".indexOf(k);
+            if (n >= 0 && bodies[n]) {
+                focusSel.value = bodies[n].def.key;
+                focusSel.dispatchEvent(new Event("change"));
+            }
+        });
+
+        /* click-to-pick: raycast against the proxy spheres */
+        const ray = new THREE.Raycaster(),
+            ndc = new THREE.Vector2();
+        let down = null,
+            downT = 0;
+        renderer.domElement.addEventListener("pointerdown", (e) => {
+            down = [e.clientX, e.clientY];
+            downT = performance.now();
+        });
+        renderer.domElement.addEventListener("pointerup", (e) => {
+            if (!down) return;
+            const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+            down = null;
+            if (moved > 6 || performance.now() - downT > 700) return;
+            ndc.set(
+                (e.clientX / innerWidth) * 2 - 1,
+                -(e.clientY / innerHeight) * 2 + 1,
+            );
+            ray.setFromCamera(ndc, camera);
+            const hit = ray.intersectObjects(pickables, false)[0];
+            if (!hit) return;
+            const info = hit.object.userData.pick;
+            focusInfo = info;
+            focus = info.target;
+            approaching = true;
+            focusSel.value =
+                info.kind === "planet" || info.kind === "star"
+                    ? info.homedir
+                    : info.kind === "comet"
+                        ? "comet"
+                        : info.homedir + "/" + info.label;
+        });
+
+        addEventListener("resize", () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+            composer.setSize(innerWidth, innerHeight);
+            BLOOM.resolution.set(innerWidth, innerHeight);
+            sizeLabels();
+        });
+
+        /* ════════════════ orbit lines ════════════════ */
+        function drawOrbits() {
+            const T = simDays / 36525;
+            for (const b of bodies) {
+                const arr = b.line.geometry.attributes.position.array;
+                for (let i = 0; i <= 384; i++) {
+                    const El = (i / 384) * TAU;
+                    /* sweep true anomaly across the real ellipse, in the real plane */
+                    const el = b.def.el || E[b.def.key];
+                    const a = el[0],
+                        e = clamp(el[2], 0, 0.95);
+                    const I = el[4] * D2R,
+                        w = el[8] * D2R,
+                        nn = el[10] * D2R;
+                    const nu = El,
+                        r = (a * (1 - e * e)) / (1 + e * Math.cos(nu));
+                    const xp = r * Math.cos(nu),
+                        yp = r * Math.sin(nu);
+                    const cw = Math.cos(w),
+                        sw = Math.sin(w),
+                        ci = Math.cos(I),
+                        si = Math.sin(I);
+                    const cn = Math.cos(nn),
+                        sn = Math.sin(nn);
+                    const X =
+                        (cw * cn - sw * sn * ci) * xp + (-sw * cn - cw * sn * ci) * yp;
+                    const Y = sw * si * xp + cw * si * yp;
+                    const Z =
+                        (cw * sn + sw * cn * ci) * xp + (-sw * sn + cw * cn * ci) * yp;
+                    const rr = Math.hypot(X, Y, Z);
+                    const k = AUBASE * Math.pow(rr, comp - 1);
+                    arr[i * 3] = X * k;
+                    arr[i * 3 + 1] = Z * k;
+                    arr[i * 3 + 2] = -Y * k;
+                }
+                b.line.geometry.attributes.position.needsUpdate = true;
+                b.line.geometry.computeBoundingSphere();
+            }
+            const carr = cometPath.geometry.attributes.position.array;
+            for (let i = 0; i < 600; i++) {
+                cometSys(COMET_T_PERI + (i / 599) * COMET_PERIOD, _o);
+                const rr = _o.length(),
+                    k = AUBASE * Math.pow(rr, comp - 1);
+                carr[i * 3] = _o.x * k;
+                carr[i * 3 + 1] = _o.y * k;
+                carr[i * 3 + 2] = _o.z * k;
+            }
+            cometPath.geometry.attributes.position.needsUpdate = true;
+            cometPath.geometry.computeBoundingSphere();
+        }
+
+        /* ════════════════ labels ════════════════ */
+        const lab = $("lab"),
+            lctx = lab.getContext("2d");
+        function sizeLabels() {
+            const d = Math.min(devicePixelRatio, 2);
+            lab.width = Math.round(innerWidth * d);
+            lab.height = Math.round(innerHeight * d);
+            lab.style.width = innerWidth + "px";
+            lab.style.height = innerHeight + "px";
+            lctx.setTransform(d, 0, 0, d, 0, 0);
+        }
+        sizeLabels();
+        const _lp = new THREE.Vector3();
+        function drawLabels() {
+            lctx.clearRect(0, 0, innerWidth, innerHeight);
+            if (!ui.labels) return;
+            const focal = innerHeight / (2 * Math.tan((camera.fov * D2R) / 2));
+            for (const p of pickables) {
+                const info = p.userData.pick;
+                info.target.getWorldPosition(_lp);
+                const d = camera.position.distanceTo(_lp);
+                const screenR = (info.r / Math.max(d, 1e-3)) * focal;
+                if (
+                    info.kind === "moon" &&
+                    screenR < 1.7 &&
+                    info.label !== focusInfo?.label
+                )
+                    continue;
+                if (d > 2200 && info.kind !== "star") continue;
+                _lp.project(camera);
+                if (_lp.z > 1 || _lp.z < -1) continue;
+                const x = (_lp.x * 0.5 + 0.5) * innerWidth,
+                    y = (-_lp.y * 0.5 + 0.5) * innerHeight;
+                if (x < -60 || x > innerWidth + 60 || y < -30 || y > innerHeight + 30)
+                    continue;
+                const off = Math.max(5, Math.min(screenR, 300) + 5);
+                lctx.font =
+                    (info.kind === "star" ? "11px " : "10px ") +
+                    "ui-monospace,monospace";
+                lctx.fillStyle =
+                    info.kind === "star"
+                        ? "#f0d6a8"
+                        : info.kind === "moon"
+                            ? "#7f93a8"
+                            : info.kind === "comet"
+                                ? "#b09ad8"
+                                : "#c3ccda";
+                lctx.globalAlpha = info.label === focusInfo?.label ? 1 : 0.82;
+                lctx.fillText(info.label, x + off, y - 3);
+                lctx.globalAlpha = 1;
+            }
+        }
+
+        /* ════════════════ the loop ════════════════ */
+        const _v1 = new THREE.Vector3(),
+            _v2 = new THREE.Vector3(),
+            _v3 = new THREE.Vector3();
+        const _mw = new THREE.Vector3(),
+            _pw = new THREE.Vector3();
+        const _dummy = new THREE.Object3D();
+        let last = performance.now();
+
+        function tick() {
+            requestAnimationFrame(tick);
+            const now = performance.now();
+            const dt = Math.min(0.06, (now - last) / 1000);
+            last = now;
+            if (!paused) simDays += timeScale * dt;
+
+            const T = simDays / 36525;
+
+            /* ── readouts ── */
+            const dte = dateOf();
+            $("date").textContent =
+                dte.toUTCString().slice(5, 25) +
+                " UT" +
+                "  ·  " +
+                (paused ? "paused" : fmtSpeed(timeScale));
+
+
+            /* ── sun ── */
+            sun.rotation.y = T * 220;
+            sunTex.offset.x = (T * 0.9) % 1;
+            sunGlow.material.opacity = 0.8 + 0.05 * Math.sin(now * 0.0011);
+            sunProxy.position.set(0, 0, 0);
+
+            /* ── planets ── */
+            for (const b of bodies) {
+                orbitXYYE(E[b.def.key], T, _v1);
+                const rAU = _v1.length();
+                b.world.copy(_v1).multiplyScalar(AUBASE * Math.pow(rAU, comp - 1));
+                b.anchor.position.copy(b.world);
+
+                b.tiltG.rotation.z = b.def.tilt * D2R;
+                b.spinG.rotation.y = (simDays / b.def.spin) * TAU;
+
+                if (b.def._clouds) b.def._clouds.rotation.y = -simDays * 0.0135 * TAU;
+                if (b.def._atmoMat) {
+                    _v2.copy(b.world).multiplyScalar(-1).normalize();
+                    b.def._atmoMat.uniforms.uSun.value.copy(_v2);
+                }
+                if (b.def._earthShader)
+                    b.def._earthShader.uniforms.uSunW.value
+                        .copy(b.world)
+                        .multiplyScalar(-1)
+                        .normalize();
+
+                b.proxy.position.copy(b.world);
+                b.proxy.scale.setScalar(
+                    Math.max(
+                        b.def.r * 1.25,
+                        camera.position.distanceTo(b.world) * 0.014,
+                    ),
+                );
+
+                /* moons: inside the tilt group, so their orbits carry the planet's axial tilt */
+                for (const m of b.moons) {
+                    const dir = m.retro ? -1 : 1;
+                    const ang = m.phase + dir * (simDays / m.p) * TAU;
+                    const dist = b.def.r * m.d,
+                        iz = b.def.r * m.inc;
+                    m.mesh.position.set(
+                        Math.cos(ang) * dist,
+                        Math.sin(ang) * iz,
+                        Math.sin(ang) * dist,
+                    );
+                    m.mesh.rotation.y =
+                        -dir * (simDays / m.p) * TAU; /* tidally locked */
+                    m.mesh.getWorldPosition(_mw);
+                    m.proxy.position.copy(_mw);
+                    m.proxy.scale.setScalar(
+                        Math.max(m.r * 1.25, camera.position.distanceTo(_mw) * 0.014),
+                    );
+                }
+            }
+
+            /* ── belt ── */
+            if (ui.belt) {
+                for (let i = 0; i < NB; i++) {
+                    const d = beltData[i];
+                    const per = Math.pow(d.a, 1.5) * 365.25;
+                    const Ee = solveKepler(d.M0 + (simDays / per) * TAU, d.e);
+                    const xv = d.a * (Math.cos(Ee) - d.e),
+                        yv = d.a * Math.sqrt(1 - d.e * d.e) * Math.sin(Ee);
+                    const cw = Math.cos(d.arg),
+                        sw = Math.sin(d.arg),
+                        ci = Math.cos(d.inc),
+                        si = Math.sin(d.inc);
+                    const cn = Math.cos(d.node),
+                        sn = Math.sin(d.node);
+                    const X =
+                        (cw * cn - sw * sn * ci) * xv + (-sw * cn - cw * sn * ci) * yv;
+                    const Y = sw * si * xv + cw * si * yv;
+                    const Z =
+                        (cw * sn + sw * cn * ci) * xv + (-sw * sn + cw * cn * ci) * yv;
+                    const rr = Math.hypot(X, Y, Z),
+                        k = AUBASE * Math.pow(rr, comp - 1);
+                    _dummy.position.set(X * k, Z * k, -Y * k);
+                    _dummy.rotation.set(d.M0 * 3.1, d.M0 * 7.3, d.node);
+                    _dummy.scale.setScalar(d.s * Math.cbrt(1));
+                    _dummy.updateMatrix();
+                    belt.setMatrixAt(i, _dummy.matrix);
+                }
+                belt.instanceMatrix.needsUpdate = true;
+            }
+
+            /* ── Cael ── */
+            let cometFact = "";
+            if (ui.comet) {
+                cometSys(simDays, _v1);
+                const rAU = _v1.length();
+                cometAnchor.position
+                    .copy(_v1)
+                    .multiplyScalar(AUBASE * Math.pow(rAU, comp - 1));
+                _v2.copy(cometAnchor.position).normalize(); // anti-solar
+                const act = clamp(34 / Math.pow(rAU, 1.15), 0.5, 46);
+                cometProxy.position.copy(cometAnchor.position);
+                cometProxy.scale.setScalar(
+                    Math.max(
+                        0.8,
+                        camera.position.distanceTo(cometAnchor.position) * 0.016,
+                    ),
+                );
+
+                /* coma */
+                const CN = 560,
+                    cp = new Float32Array(CN * 3);
+                for (let i = 0; i < CN; i++) {
+                    const t = Math.sqrt(tailRand[i * 4]);
+                    const th = tailRand[i * 4 + 1] * TAU,
+                        ph = Math.acos(2 * tailRand[i * 4 + 2] - 1);
+                    const rad = t * act * 0.15;
+                    cp[i * 3] = Math.sin(ph) * Math.cos(th) * rad + _v2.x * act * 0.06;
+                    cp[i * 3 + 1] = Math.cos(ph) * rad + _v2.y * act * 0.07;
+                    cp[i * 3 + 2] =
+                        Math.sin(ph) * Math.sin(th) * rad + _v2.z * act * 0.06;
+                }
+                coma.geometry.setAttribute(
+                    "position",
+                    new THREE.BufferAttribute(cp, 3),
+                );
+
+                /* two tails: ion (straight, blue) + dust (curved, warm, lags the orbit) */
+                const shimmer = Math.sin(simDays * 0.9) * 0.02;
+                for (let i = 0; i < NT; i++) {
+                    const dust = i > NT * 0.42;
+                    const s = Math.pow(tailRand[i * 4], 1.6);
+                    const L = act * (dust ? 1.5 : 1.0) * (0.3 + 0.7 * s);
+                    const spread = act * (dust ? 0.2 : 0.06);
+                    const a1 = tailRand[(i * 4 + 1) % NT] * TAU,
+                        a2 = tailRand[(i * 4 + 2) % NT] * TAU;
+                    const curl = dust ? s * s * 0.85 : s * 0.18;
+                    const sk = Math.sqrt(s) + shimmer * s;
+                    tailPos[i * 3] =
+                        _v2.x * L + Math.cos(a1) * spread * sk + curl * 0.5;
+                    tailPos[i * 3 + 1] =
+                        _v2.y * L + Math.cos(a2) * spread * sk + curl * 0.95;
+                    tailPos[i * 3 + 2] = _v2.z * L + Math.sin(a1) * spread * sk;
+                    if (dust) {
+                        tailCol[i * 3] = 1;
+                        tailCol[i * 3 + 1] = 0.93;
+                        tailCol[i * 3 + 2] = 0.8;
+                    } else {
+                        tailCol[i * 3] = 0.7;
+                        tailCol[i * 3 + 1] = 0.88;
+                        tailCol[i * 3 + 2] = 1;
+                    }
+                }
+                tailGeo.attributes.position.needsUpdate = true;
+                tailGeo.attributes.color.needsUpdate = true;
+                tail.material.opacity = clamp(
+                    0.14 + 0.8 / Math.pow(rAU, 0.9),
+                    0.14,
+                    0.86,
+                );
+                coma.material.opacity = clamp(
+                    0.1 + 1.3 / Math.pow(rAU, 1.1),
+                    0.1,
+                    0.8,
+                );
+                // coma.material.size     = clamp(0.55+1.1/Math.pow(rAU,0.8), 0.4, 1.9);
+                coma.material.size = clamp(0.55 + 1.1 / Math.pow(rAU, 0.8), 0.5, 2.0);
+
+
+                /* ── comet ── */
+                cometGlow.scale.setScalar(clamp(1.6 + 9 / Math.pow(rAU, 0.9), 1.2, 16));
+
+                // const dp = (simDays-COMET_T_PERI), near = dp<0 ? -dp+' d before' : dp+' d after';
+                const dp = simDays - COMET_T_PERI,
+                    ad = Math.abs(dp).toFixed(1);
+                const near = dp < 0 ? ad + " d before" : ad + " d after";
+
+                cometFact =
+                    "\n" +
+                    rAU.toFixed(2) +
+                    " AU from the sun · " +
+                    near +
+                    " perihelion" +
+                    (rAU < 2 ? " — the tails are up" : " — dormant out here");
+            }
+
+            /* ── camera follow ── */
+            scene.updateMatrixWorld();
+            if (focus) {
+                focus.getWorldPosition(_v3);
+                const cr = focusInfo ? focusInfo.r : 1;
+                if (approaching) {
+                    const want = cr * (cr > 2 ? 4.6 : 9.0) + 0.15;
+                    _v1.subVectors(camera.position, controls.target);
+                    if (_v1.lengthSq() < 1e-8) _v1.set(0, 0.28, 1);
+                    _v1.setLength(Math.max(want, _v1.length()));
+                    const k = 1 - Math.exp(-dt * 2.6);
+                    controls.target.lerp(_v3, k);
+                    camera.position.copy(controls.target).add(_v1);
+                    if (camera.position.distanceTo(_v3) < want * 1.12)
+                        approaching = false;
+                } else {
+                    camera.position.add(_v2.subVectors(_v3, prevFocus));
+                    controls.target.copy(_v3);
+                    controls.minDistance = cr * 1.08;
+                }
+                prevFocus.copy(_v3);
+            }
+            controls.update();
+
+            /* ── eclipses, transits ── */
+            const evs = [];
+            for (const b of bodies) {
+                if (!b.moons.length) continue;
+                _v1.copy(b.world).multiplyScalar(-1).normalize(); // planet → sun
+                for (const m of b.moons) {
+                    m.mesh.getWorldPosition(_mw);
+                    _v2.subVectors(_mw, b.world);
+                    const along = _v2.dot(_v1);
+                    const perp = Math.sqrt(Math.max(_v2.lengthSq() - along * along, 0));
+                    if (along > 0 && perp < b.def.r)
+                        evs.push(m.n + " — shadow falling on " + b.def.label);
+                    else if (along < 0 && perp < m.r + b.def.r * 0.4)
+                        evs.push(m.n + " — in " + b.def.label + "’s shadow");
+                }
+            }
+            if (focusInfo?.kind === "comet") cometFact && evs.unshift("");
+
+            $("events").textContent = ((speed.value <= 30) ? evs.filter(Boolean).slice(0, 4).join("\n") : "");
+
+            /* ── focused body's info ── */
+            $("bodyInfo").textContent = focusInfo
+                ? focusInfo.label + (focusInfo.fact ? "\n" + focusInfo.fact : "")
+                : "click a body, or pick one above.";
+            if (focusInfo?.kind === "comet") $("bodyInfo").textContent += cometFact;
+
+            drawLabels();
+            composer.render();
+        }
+
+        drawOrbits();
+        tick();
+
+        loadT.textContent = "";
+        document.getElementById("load").style.display = "none";
+    </script>
+</body>
+
+</html>
