@@ -13,7 +13,9 @@ async function renderPieces(conn, manifest, isEssay) {
 
   const mount = document.getElementById("pieces");
 
-  for (const f of names) {
+  // added reverse() so that the newest pieces appear at the top of the page. if you want them in chronological order, remove reverse().
+  // mutation okay, not used elsewhere
+  for (const f of names.reverse()) {
     const md = (await (await fetch(conn + f)).text()).replace(/\r/g, "");
     const m = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
     let meta = {},

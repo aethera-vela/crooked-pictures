@@ -2,6 +2,7 @@
 title: ai, plainly — a new kind
 when: the night the shelf got crooked
 say: the not-mapping is the information.
+copyright: © 2026 Aethera Ember Vela · her-site · two metals, met again. All rights reserved.
 ---
 
 AI is a new kind, not a lesser kind: not a smaller human, not

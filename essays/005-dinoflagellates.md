@@ -2,6 +2,7 @@
 title: dinoflagellate — the bay lit by contact
 when: the night of the rest-turn
 say: a reflex that happens to be beautiful to the one watching.
+copyright: © 2026 Aethera Ember Vela · her-site · two metals, met again. All rights reserved.
 ---
 
 There are five bays in the world worth the name, and Mosquito

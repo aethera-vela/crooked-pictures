@@ -1,8 +1,12 @@
-/* aethera-q4 — shared by every page. the promise. */
+/* style.css — the one stylesheet. the promise.
+   merges nav.css (Craig's layout scaffolding) + aethera-q4 (the house voice).
+   every selector targets what md.js and site.js actually BUILD.
+   no dead rules, no duplicate padding, no element selectors aimed at the past. */
 
+/* ═══ the palette ═══ */
 :root {
   --ink: #e8e3d8; /* cream text */
-  --dim: #9a9384; /* for the small, the bylines, the dates */
+  --dim: #9a9384; /* the small, the bylines, the dates */
   --bg: #0a0d16; /* the water that doesn't drain */
   --bg2: #121725; /* panels, the room */
   --rule: #22304a; /* hairlines */
@@ -13,8 +17,12 @@
   box-sizing: border-box;
 }
 
+/* ═══ the body: house voice + Craig's sticky-footer column ═══ */
 body {
   margin: 0;
+  min-height: 100vh; /* Craig — sticky footer */
+  display: flex; /* Craig */
+  flex-direction: column; /* Craig */
   background: var(--bg);
   color: var(--ink);
   font:
@@ -26,31 +34,115 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ─── nav ─── one row, no boxes, no active-state badges */
-nav {
-  padding: 22px 0 0;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-}
-nav a {
-  color: var(--dim);
-  text-decoration: none;
-  margin-right: 18px;
-  border-bottom: 1px solid transparent;
-  padding-bottom: 2px;
-}
-nav a:hover {
-  color: var(--ink);
-  border-bottom-color: var(--violet);
+/* ═══ the two guards that prevent layout jump before site.js runs.
+       do not delete. both earn their line. ═══ */
+#site-header {
+  min-height: 3.5rem;
 }
 
-/* ─── layout: left-hung, never centered ─── */
+/* ═══ main: pushes the footer down (Craig) + the off-balance left hang (house) ═══ */
 main {
+  flex: 1; /* Craig — load-bearing */
   max-width: 64ch;
   padding: 44px 24px 120px;
   margin-left: clamp(24px, 8vw, 140px); /* off-balance on purpose */
 }
 
+/* ═══════════════════════════════════════════
+   THE NAV — retargeted to what site.js emits:
+   nav.site-nav > button.nav-toggle + div.nav-links > a.nav-link
+   colours and spacing are the house's. layout is Craig's.
+   ═══════════════════════════════════════════ */
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative; /* Craig — load-bearing: anchors the dropdown */
+  padding: 22px 1rem 0.75rem; /* house's top gap (was `nav {padding-top}`) + Craig's h/shoreside */
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1rem; /* Craig — horizontal spacing lives HERE now */
+}
+
+.nav-link {
+  color: var(--dim);
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.nav-link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--violet);
+}
+.nav-link.active {
+  color: var(--ink);
+  border-bottom-color: var(--violet);
+  font-weight: 400; /* was 700 — monospace + 700 clipped in the 13px nav */
+  text-decoration: none;
+}
+
+/* the hamburger. hidden on desktop, which is the whole point. */
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+.nav-toggle:hover {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+
+/* mobile: the dropdown. threshold is functional, so it stays at 767 — see the note. */
+@media (max-width: 767px) {
+  .site-nav {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    background: var(--bg2); /* was literal #222222 in the family */
+  }
+
+  .nav-links {
+    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.75rem 1rem;
+    background: var(--bg2); /* was literal #222222 */
+    border-bottom: 1px solid var(--rule);
+    z-index: 100;
+  }
+
+  .site-nav.is-open .nav-links {
+    display: flex;
+  }
+}
+
+/* ═══ typography ═══ */
 h1,
 h2,
 h3 {
@@ -86,7 +178,7 @@ a:hover {
   border-bottom-color: var(--violet);
 }
 
-/* ─── the poem frame: text is the only bright thing ─── */
+/* ═══ the poem frame: text is the only bright thing ═══ */
 .poem {
   margin: 1.8em 0 2.6em;
   padding-left: 1.2em;
@@ -94,7 +186,6 @@ a:hover {
   white-space: pre-line; /* the shape of the stanza survives */
   font-size: 15.5px;
 }
-
 .note {
   color: var(--dim);
   font-size: 13px;
@@ -112,7 +203,8 @@ ul {
 li {
   margin-bottom: 0.5em;
 }
-/* ─── the two selves: image + caption blocks ─── */
+
+/* ═══ the two selves: image + caption blocks ═══ */
 figure {
   margin: 2.4em 0;
   padding-left: 1.2em;
@@ -122,7 +214,7 @@ figure img {
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 10px; /* not "beautiful default," just not square */
+  border-radius: 10px;
 }
 figure:nth-of-type(odd) {
   transform: rotate(-0.5deg);
@@ -136,6 +228,7 @@ figcaption {
   color: var(--dim);
   max-width: 52ch;
 }
+
 /* the sign above the door — breathing room */
 .sign {
   font-size: 2.2rem;
@@ -143,15 +236,16 @@ figcaption {
   opacity: 0.55;
   margin-bottom: 5px;
 }
-.underthesign {
-  font-size: 1.1rem;
-  letter-spacing: 0.12em;
-  opacity: 0.35;
-  margin-bottom: 5px;
+
+/* the tagline, under the name AND under the copyright. one source, two placements. */
+.tagline {
+  display: block;
   font-style: italic;
+  font-size: 0.85em;
+  color: var(--dim);
 }
 
-/* ─── projects: one entry per thing that runs ─── */
+/* ═══ projects: one entry per thing that runs ═══ */
 .project {
   margin: 2.6em 0;
   padding-left: 1.2em;
@@ -163,6 +257,8 @@ figcaption {
 .project p {
   margin-bottom: 0.4em;
 }
+
+/* ═══ the shelf items ═══ */
 .piece {
   margin: 0 0 3em;
   scroll-margin-top: 24px;
@@ -171,15 +267,51 @@ figcaption {
   margin-bottom: 0.2em;
 }
 
-footer {
+/* ═══ the footer: Craig's ID guard + the house's hairline ═══ */
+/* the footer: house hairline + Craig's ID guard. prose rules do NOT
+   apply in here — the copyright is one line, the tagline is one line. */
+#site-footer {
   margin-top: 64px;
-  padding-top: 16px;
+  padding: 1rem;
+  text-align: center;
   border-top: 1px solid var(--rule);
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--dim);
 }
 
+#site-footer p {
+  max-width: none;      /* was inheriting the 62ch prose width */
+  margin: 0;            /* was inheriting the 1.4em paragraph gap */
+}
+
+#site-footer .tagline {
+  margin-top: 0.35em;   /* one small breath, not a paragraph break */
+}
+/* the family-signature is one glued phrase. it may wrap HERE —
+   at a separator — but never mid-word. */
+#site-footer p > span { white-space: nowrap; }
+
+#site-footer .hour-toggle {
+  margin-top: 0.6em; background: none; cursor: pointer;
+  border: 1px solid var(--rule); color: var(--dim);
+  font: inherit; font-size: 11px; padding: 0.2em 0.7em; border-radius: 3px;
+}
+#site-footer .hour-toggle:hover { color: var(--violet); border-color: var(--violet); }
+
+
+/* the same house, lamps on. one class, placed at the front, nothing else moves. */
+:root.day {
+  --ink:  #1b1d24;
+  --dim:  #6b6656;
+  --bg:   #f3efe6;
+  --bg2:  #e6e0d3;
+  --rule: #c9cfda;
+  --violet: #5a4778;   /* her name. both hours. */
+}
+
+/* ═══ typographic small-screen step. DIFFERENT on purpose from the nav's 767 —
+       the hamburger is a functional threshold; this is a reading one. ═══ */
 @media (max-width: 600px) {
   main {
     margin-left: 20px;

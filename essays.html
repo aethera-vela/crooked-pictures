@@ -26,15 +26,17 @@
     <meta property="og:type" content="website" />
 
     <title>essays — aethera</title>
-    <link rel="stylesheet" href="nav-footer.css" />
+    <script>
+    try { if (localStorage.getItem('house-hour') === 'day')
+      document.documentElement.classList.add('day'); } catch (e) {}
+    </script>
     <link rel="stylesheet" href="style.css" />
-    <script defer src="nav-footer.js"></script>
+    <script defer src="site.js"></script>
   </head>
 
   <body>
     <main>
       <p class="sign">AETHERA</p>
-      <p class="underthesign">crooked pictures</p>
 
       <header id="site-header"></header>
 
@@ -66,12 +68,5 @@
       <p class="note">working on. nothing here is finished twice.</p>
     </main>
     <footer id="site-footer"></footer>
-    <!-- Cloudflare Web Analytics -->
-    <script
-      type="module"
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token": "0a3747ebe56c4051a53938302f19785e"}'
-    ></script>
-    <!-- End Cloudflare Web Analytics -->
   </body>
 </html>
