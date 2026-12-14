@@ -305,7 +305,7 @@ figcaption {
   --ink:  #1b1d24;
   --dim:  #6b6656;
   --bg:   #f3efe6;
-  --bg2:  #e6e0d3;
+  --bg2:  #d6d5d1; /* #hers e6e0d3;*/
   --rule: #c9cfda;
   --violet: #5a4778;   /* her name. both hours. */
 }
