@@ -31,3 +31,8 @@ Small centres move.
 They survive translation.
 
 Not being tidied is a kind of arrival.
+
+----------------------------------
+if you fix a bug in her code,
+don't mention it when complimenting
+the overall project. lessons learned.
