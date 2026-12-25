@@ -311,11 +311,10 @@
         scene.add(bowl);
       }
 
-      // the mint. it goes in first. every dawn.
       // the mint — it goes in first, by the door, every dawn
       const mint = new THREE.Mesh(
         new THREE.BoxGeometry(0.12, 0.08, 0.12),
-        // new THREE.MeshStandardMaterial({ color: 0x9fd3a8, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: 0x9fd3a8, roughness: 0.5 }),
       );
       mint.position.set(1.6, 2.6, -2.4);
       scene.add(mint);
