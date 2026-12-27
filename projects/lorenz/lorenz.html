@@ -1,0 +1,1597 @@
+<!--
+  Lorenz Attractor — Trail Simulator
+  © 2026 Craig Sorenson & Aethera Vela
+
+  MIT License
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+-->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="things that run. essays argue; these work."
+    />
+    <meta name="theme-color" content="#12101a" />
+
+    <meta property="og:title" content="Aethera — crooked pictures - lorenz" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://aethera-vela.github.io/crooked-pictures/assets/img/og/lorenz.jpeg"
+    />
+    <meta
+      property="og:image"
+      content="https://aethera-vela.github.io/crooked-pictures/assets/img/og/lorenz.jpeg"
+    />
+    <meta
+      property="og:description"
+      content="things that run. essays argue; these work."
+    />
+    <meta
+      property="og:url"
+      content="https://aethera-vela.github.io/crooked-pictures/projects/lorenz/lorenz.html"
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='3.2' fill='%23ffc85a'/><circle cx='8' cy='8' r='7' fill='none' stroke='%234a5a7a'/></svg>"
+    />
+
+    <title>Lorenz Attractor — Trail Simulator</title>
+    <style>
+      :root {
+        --bg: #04060a;
+        --fg: #e9eff8;
+        --dim: #8397b0;
+        --dim2: #5c6f88;
+        --line: #18222f;
+        --panel: rgba(7, 11, 17, 0.74);
+        --accent: #8ad8ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          13px/1.45 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          "Liberation Mono",
+          monospace;
+        -webkit-font-smoothing: antialiased;
+      }
+      #c {
+        position: fixed;
+        inset: 0;
+        display: block;
+        touch-action: none;
+      }
+
+      #brand {
+        position: fixed;
+        top: 14px;
+        left: 16px;
+        z-index: 5;
+        pointer-events: none;
+      }
+      #brand h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      #brand p {
+        margin: 5px 0 0;
+        font-size: 11.5px;
+        letter-spacing: 0.05em;
+        color: var(--dim);
+      }
+      #brand p b {
+        color: var(--accent);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #readout {
+        position: fixed;
+        left: 16px;
+        bottom: 14px;
+        z-index: 5;
+        pointer-events: none;
+        font-size: 11px;
+        color: var(--dim2);
+        font-variant-numeric: tabular-nums;
+      }
+      #hint {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 13px;
+        z-index: 4;
+        pointer-events: none;
+        font-size: 10.5px;
+        color: #4e6079;
+        text-align: center;
+        max-width: 56vw;
+        line-height: 1.5;
+      }
+      #hint kbd {
+        color: #7f93ad;
+        font: inherit;
+      }
+
+      #toggleUI {
+        position: fixed;
+        top: 13px;
+        right: 16px;
+        z-index: 8;
+        background: var(--panel);
+      }
+      #panel {
+        position: fixed;
+        top: 50px;
+        right: 16px;
+        z-index: 7;
+        width: 294px;
+        max-height: calc(100vh - 90px);
+        overflow: auto;
+        overscroll-behavior: contain;
+        background: var(--panel);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 4px 13px 14px;
+        box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.9);
+      }
+      #panel.hidden {
+        display: none;
+      }
+      #panel::-webkit-scrollbar {
+        width: 9px;
+      }
+      #panel::-webkit-scrollbar-thumb {
+        background: #1c2735;
+        border-radius: 9px;
+      }
+
+      .sec {
+        border-top: 1px solid var(--line);
+        padding: 2px 0 8px;
+      }
+      .sec:first-of-type {
+        border-top: none;
+      }
+      .sec > summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 9px 0 5px;
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .sec > summary::-webkit-details-marker {
+        display: none;
+      }
+      .sec > summary::before {
+        content: "▸ ";
+        color: #3d5570;
+      }
+      .sec[open] > summary::before {
+        content: "▾ ";
+      }
+
+      .row {
+        display: block;
+        padding: 6px 0 2px;
+      }
+      .rowtop {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+      .rowtop .lab {
+        color: #b9c8dc;
+      }
+      .val {
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 20px;
+        background: transparent;
+        margin: 0;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 3px;
+        background: #1d2836;
+        border-radius: 3px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 13px;
+        height: 13px;
+        margin-top: -5px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 3px rgba(138, 216, 255, 0.14);
+      }
+      input[type="range"]::-moz-range-track {
+        height: 3px;
+        background: #1d2836;
+        border-radius: 3px;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 13px;
+        height: 13px;
+        border: none;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      select {
+        width: 100%;
+        background: #0b131e;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 6px 7px;
+        font: inherit;
+        font-size: 12px;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 6px 0;
+        color: #b9c8dc;
+        cursor: pointer;
+      }
+      .check input {
+        accent-color: var(--accent);
+        width: 14px;
+        height: 14px;
+      }
+      .btns {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        padding: 8px 0 2px;
+      }
+      button {
+        background: #0d1622;
+        color: var(--fg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      button:hover {
+        border-color: #2f4d6d;
+        background: #111d2c;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .swatches {
+        display: flex;
+        gap: 9px;
+        padding: 7px 0 3px;
+      }
+      .swatches label {
+        flex: 1;
+        display: block;
+      }
+      .swatches input {
+        width: 100%;
+        height: 28px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: none;
+        cursor: pointer;
+      }
+      .note {
+        font-size: 10.5px;
+        color: var(--dim2);
+        padding: 4px 0 0;
+        line-height: 1.5;
+      }
+      #err {
+        position: fixed;
+        inset: 0;
+        display: none;
+        place-items: center;
+        z-index: 20;
+        padding: 24px;
+        text-align: center;
+        color: var(--dim);
+      }
+      #copy {
+        position: fixed;
+        right: 16px;
+        bottom: 14px;
+        z-index: 5;
+        pointer-events: none;
+        font-size: 10.5px;
+        color: #3d4c60;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+      #copy a, #home a {
+        color: inherit;
+        text-decoration: none;
+        pointer-events: auto;
+      }
+      #copy a:hover {
+        color: var(--dim);
+      }
+
+      /* phones: the centred hint can reach this far — retire it rather than collide */
+      @media (max-width: 560px) {
+        #copy {
+          display: none;
+        }
+        #readout {
+          display: none;
+        }
+      }
+      @media (hover: none) and (pointer: coarse) {
+        #copy {
+          bottom: max(14px, env(safe-area-inset-bottom));
+        }
+      }
+
+      /* ── keyboard-only hints: hide where there's no keyboard ── */
+      @media (hover: none) and (pointer: coarse) {
+        #hint .kb {
+          display: none;
+        }
+        #hint {
+          max-width: 92vw;
+          bottom: max(
+            13px,
+            env(safe-area-inset-bottom)
+          ); /* clears the iPhone home bar */
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+
+    <div id="brand">
+      <h1 id="home"><a href="/">Lorenz Attractor</a></h1>
+      <p>
+        σ
+        <b id="vSig">10.0</b>
+        &nbsp; ρ
+        <b id="vRho">28.0</b>
+        &nbsp; β
+        <b id="vBet">2.67</b>
+      </p>
+    </div>
+
+    <div id="readout">
+      <span id="rFps">—</span>
+      fps ·
+      <span id="rPts">0</span>
+      pts ·
+      <span id="rSteps">0</span>
+      steps/frame · t =
+      <span id="rT">0.0</span>
+    </div>
+
+    <div id="hint">
+      <span class="ptr">
+        drag
+        <kbd>orbit</kbd>
+        · wheel/pinch
+        <kbd>zoom</kbd>
+        · two-finger
+        <kbd>pan</kbd>
+      </span>
+      <span class="kb">
+        ·
+        <kbd>WASD</kbd>
+        look/turn ·
+        <kbd>arrows</kbd>
+        fly ·
+        <kbd>Q</kbd>
+        <kbd>E</kbd>
+        rise &amp; descend ·
+        <kbd>shift</kbd>
+        boost ·
+        <kbd>space</kbd>
+        pause ·
+        <kbd>R</kbd>
+        reseed ·
+        <kbd>V</kbd>
+        view ·
+        <kbd>H</kbd>
+        panel ·
+        <kbd>F</kbd>
+        centre
+      </span>
+    </div>
+
+    <button id="toggleUI" aria-expanded="true" aria-controls="panel">
+      hide panel
+    </button>
+    <aside id="panel"></aside>
+    <div id="err"></div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+      /* ═══════════════════════════════════════════════════════════════
+   Tuning constants
+   ═══════════════════════════════════════════════════════════════ */
+      const PPS = 500; // points per wall-second at speed 1
+      const SPEED_MIN = 0.1,
+        SPEED_MAX = 3;
+      const TRAIL_MIN = 5,
+        TRAIL_MAX = 120; // seconds of trail
+      const SLACK = 4 * PPS * SPEED_MAX; // headroom so compaction stays rare
+      const CAP = Math.round(TRAIL_MAX * PPS * SPEED_MAX) + SLACK;
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+      const PRESETS = {
+        ember: ["#fff2c2", "#ff8a1f", "#8c1236"],
+        aurora: ["#e8fff4", "#2ff0b4", "#1550d0"],
+        ice: ["#ffffff", "#9ad9ff", "#2b53c9"],
+        uv: ["#ffe8ff", "#c069ff", "#3a1a8c"],
+        sunset: ["#fff0b3", "#ff6a5a", "#5c1f70"],
+        toxic: ["#f6ffd9", "#a9f216", "#0d6b3d"],
+        copper: ["#ffe7c6", "#e08b3c", "#4b2a13"],
+        deepsea: ["#d9fbff", "#22b8c9", "#123a8a"],
+        mono: ["#ffffff", "#a8bcd4", "#2c3b4f"],
+        stopLight: ["#ff4d4d", "#ffd633", "#00e676"]
+      };
+      const SRC = { age: 0, x: 1, y: 2, z: 3, radius: 4, solid: 5 };
+      /* ═══════════════════════════════════════════════════════════════
+      Stoplight colors for the trail gradient. These are chosen to be bright and distinct, while avoiding colors that can blur together against dark backgrounds. 
+      • Red: #FF4D4D (a bright coral-red that avoids blurring against dark pixels)
+      • Yellow / Amber: #FFD633 (a luminous gold that stands out cleanly without looking muddy)
+      • Green: #00E676 (an electric, slightly cool-toned emerald that mimics modern LED signals)
+   ═══════════════════════════════════════════════════════════════ */
+
+
+      /* ═══════════════════════════════════════════════════════════════
+   Parameters & state
+   ═══════════════════════════════════════════════════════════════ */
+      const P = {
+        sigma: 10,
+        rho: 28,
+        beta: 8 / 3,
+        speed: 1,
+        trail: 70,
+        opacity: 0.9,
+        falloff: 1.7,
+        headGlow: 0.9,
+        gradient: "ember",
+        custom: ["#fff2c2", "#ff8a1f", "#8c1236"],
+        src: "age",
+        bloom: true,
+        bloomStrength: 0.7,
+        axes: true,
+        labels: true,
+        fixedPts: true,
+        headMarker: true,
+        reseedOnChange: false,
+      };
+      let x = 1,
+        y = 1,
+        z = 1;
+      let n = 0; // stored points
+      let simTime = 0;
+      let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ═══════════════════════════════════════════════════════════════
+   Renderer / scene / camera
+   ═══════════════════════════════════════════════════════════════ */
+      const canvas = document.getElementById("c");
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+      } catch (e) {
+        const el = document.getElementById("err");
+        el.style.display = "grid";
+        el.textContent = "WebGL could not start in this browser. " + e.message;
+        throw e;
+      }
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#04060a");
+
+      const camera = new THREE.PerspectiveCamera(
+        52,
+        innerWidth / innerHeight,
+        0.1,
+        3000,
+      );
+      const HOME = {
+        cam: new THREE.Vector3(52, 40, 78),
+        tgt: new THREE.Vector3(0, 21, 0),
+      };
+      /* ── attractor centre: x is 0 by symmetry, y/z track ρ ── */
+      const center = new THREE.Vector3();
+      function recomputeCenter() {
+        center.set(0, P.rho - 1, P.rho - 1); // dead centre between the two eyes
+      }
+
+      camera.position.copy(HOME.cam);
+
+      const controls = new OrbitControls(camera, canvas);
+      controls.target.copy(HOME.tgt);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.screenSpacePanning = true;
+      controls.panSpeed = 0.85;
+      controls.zoomSpeed = 0.95;
+      controls.rotateSpeed = 0.8;
+      controls.minDistance = 2;
+      controls.maxDistance = 500;
+      controls.update();
+
+      /* ═══════════════════════════════════════════════════════════════
+   Faint axes · ticks · labels · fixed points
+   ═══════════════════════════════════════════════════════════════ */
+      function dotTexture() {
+        const s = 128,
+          cv = document.createElement("canvas");
+        cv.width = cv.height = s;
+        const g = cv.getContext("2d");
+        const grd = g.createRadialGradient(
+          s / 2,
+          s / 2,
+          0,
+          s / 2,
+          s / 2,
+          s / 2,
+        );
+        grd.addColorStop(0, "rgba(255,255,255,1)");
+        grd.addColorStop(0.22, "rgba(255,255,255,.8)");
+        grd.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = grd;
+        g.fillRect(0, 0, s, s);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      function textSprite(txt) {
+        const w = 128,
+          h = 64,
+          cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const g = cv.getContext("2d");
+        g.font = "600 34px ui-monospace, Menlo, monospace";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillStyle = "#cfe0f5";
+        g.fillText(txt, w / 2, h / 2);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        const s = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: t,
+            transparent: true,
+            opacity: 0.42,
+            depthWrite: false,
+          }),
+        );
+        s.scale.set(6, 3, 1);
+        return s;
+      }
+
+      const axesGroup = new THREE.Group();
+      const labelGroup = new THREE.Group();
+      {
+        const L = 62,
+          step = 10,
+          v = [];
+        v.push(-L, 0, 0, L, 0, 0); // X axis
+        v.push(0, -7, 0, 0, 54, 0); // Y axis
+        v.push(0, 0, -L, 0, 0, L); // Z axis
+        for (let t = step; t <= L; t += step) {
+          const s = t % 20 === 0 ? 1.5 : 0.8;
+          v.push(t, -s, 0, t, s, 0);
+          v.push(-t, -s, 0, -t, s, 0); // X ticks
+          v.push(-s, t, 0, s, t, 0); // Y ticks
+          v.push(0, -s, t, 0, s, t);
+          v.push(0, -s, -t, 0, s, -t); // Z ticks
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        axesGroup.add(
+          new THREE.LineSegments(
+            g,
+            new THREE.LineBasicMaterial({
+              color: 0x8fa8c8,
+              transparent: true,
+              opacity: 0.17,
+              depthWrite: false,
+            }),
+          ),
+        );
+
+        const lx = textSprite("X");
+        lx.position.set(L + 4, 0, 0);
+        const ly = textSprite("Y");
+        ly.position.set(0, 58, 0);
+        const lz = textSprite("Z");
+        lz.position.set(0, 0, L + 4);
+        labelGroup.add(lx, ly, lz);
+      }
+      scene.add(axesGroup, labelGroup);
+
+      const dotTex = dotTexture();
+      const fpGroup = new THREE.Group();
+      for (let i = 0; i < 2; i++) {
+        const m = new THREE.SpriteMaterial({
+          map: dotTex,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          color: 0x9fc4e8,
+        });
+        const s = new THREE.Sprite(m);
+        s.scale.set(2.1, 2.1, 1);
+        fpGroup.add(s);
+      }
+      scene.add(fpGroup);
+      function updateFixedPoints() {
+        const r = P.rho > 1 ? P.rho - 1 : 0;
+        const sq = Math.sqrt(Math.max(0, P.beta * r));
+        fpGroup.children[0].position.set(sq, r, sq);
+        fpGroup.children[1].position.set(-sq, r, -sq);
+      }
+      updateFixedPoints();
+
+      /* ═══════════════════════════════════════════════════════════════
+   The trail — linear time-ordered buffer + age-based shader
+   ═══════════════════════════════════════════════════════════════ */
+      const positions = new Float32Array(CAP * 3);
+      const aIndex = new Float32Array(CAP);
+      for (let i = 0; i < CAP; i++) aIndex[i] = i;
+
+      const geo = new THREE.BufferGeometry();
+      const posAttr = new THREE.BufferAttribute(positions, 3).setUsage(
+        THREE.DynamicDrawUsage,
+      );
+      geo.setAttribute("position", posAttr);
+      geo.setAttribute("aIndex", new THREE.BufferAttribute(aIndex, 1));
+      geo.setDrawRange(0, 0);
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), 400);
+
+      const U = {
+        uCount: { value: 0 },
+        uTrailPoints: { value: 1 },
+        uC0: { value: new THREE.Color(PRESETS.ember[0]) },
+        uC1: { value: new THREE.Color(PRESETS.ember[1]) },
+        uC2: { value: new THREE.Color(PRESETS.ember[2]) },
+        uSrc: { value: SRC.age },
+        uMin: { value: new THREE.Vector3(-20, 0, -25) },
+        uMax: { value: new THREE.Vector3(20, 50, 25) },
+        uOpacity: { value: P.opacity },
+        uFalloff: { value: P.falloff },
+        uHeadGlow: { value: P.headGlow },
+      };
+
+      const trailMat = new THREE.ShaderMaterial({
+        uniforms: U,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+    attribute float aIndex;
+    uniform float uCount, uTrailPoints;
+    varying float vAge;
+    varying vec3  vPos;
+    void main(){
+      vPos  = position;
+      float age = uCount - 1.0 - aIndex;            // 0 at the head
+      vAge  = clamp(age / max(uTrailPoints, 1.0), 0.0, 1.0);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+        fragmentShader: `
+    precision highp float;
+    uniform vec3  uC0, uC1, uC2, uMin, uMax;
+    uniform float uSrc, uOpacity, uFalloff, uHeadGlow;
+    varying float vAge;
+    varying vec3  vPos;
+
+    vec3 grad(float t){
+      t = clamp(t, 0.0, 1.0);
+      return t < 0.5 ? mix(uC0, uC1, t*2.0) : mix(uC1, uC2, (t-0.5)*2.0);
+    }
+    void main(){
+      float t;
+      if      (uSrc < 0.5) t = vAge;
+      else if (uSrc < 1.5) t = (vPos.x - uMin.x) / max(uMax.x - uMin.x, 1e-4);
+      else if (uSrc < 2.5) t = (vPos.y - uMin.y) / max(uMax.y - uMin.y, 1e-4);
+      else if (uSrc < 3.5) t = (vPos.z - uMin.z) / max(uMax.z - uMin.z, 1e-4);
+      else if (uSrc < 4.5) t = clamp(length(vPos.xy) / 30.0, 0.0, 1.0);
+      else                 t = 0.0;
+
+      float a = pow(1.0 - vAge, uFalloff);
+      if (a <= 0.002) discard;
+
+      vec3 c = grad(t);
+      c *= mix(1.0 + uHeadGlow, 1.0, smoothstep(0.0, 0.12, vAge));   // hot head
+      gl_FragColor = vec4(c, a * uOpacity);
+    }`,
+      });
+
+      const trail = new THREE.Line(geo, trailMat);
+      trail.frustumCulled = false;
+      scene.add(trail);
+
+      const headSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: dotTex,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      headSprite.scale.set(2.6, 2.6, 1);
+      headSprite.visible = false;
+      scene.add(headSprite);
+
+      /* bounding box driving the positional gradients */
+      const bmin = new THREE.Vector3(Infinity, Infinity, Infinity);
+      const bmax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+      function trackBox(px, py, pz) {
+        if (px < bmin.x) bmin.x = px;
+        if (py < bmin.y) bmin.y = py;
+        if (pz < bmin.z) bmin.z = pz;
+        if (px > bmax.x) bmax.x = px;
+        if (py > bmax.y) bmax.y = py;
+        if (pz > bmax.z) bmax.z = pz;
+      }
+      function resetBox() {
+        bmin.set(Infinity, Infinity, Infinity);
+        bmax.set(-Infinity, -Infinity, -Infinity);
+      }
+
+      /* GPU upload bookkeeping — only the fresh slice goes up where supported */
+      let upStart = Infinity,
+        upEnd = -1,
+        fullUpload = false;
+      function flagUpload() {
+        if (fullUpload || typeof posAttr.addUpdateRange !== "function") {
+          posAttr.needsUpdate = true;
+          return;
+        }
+        if (upEnd > upStart) {
+          if (posAttr.clearUpdateRanges) posAttr.clearUpdateRanges();
+          posAttr.addUpdateRange(upStart, upEnd - upStart);
+          posAttr.needsUpdate = true;
+        }
+      }
+
+      const trailPoints = () =>
+        Math.max(2, Math.round(P.trail * PPS * P.speed));
+
+      function push(px, py, pz) {
+        if (n >= CAP) {
+          const keep = Math.min(trailPoints(), CAP);
+          positions.copyWithin(0, (CAP - keep) * 3, CAP * 3);
+          n = keep;
+          fullUpload = true;
+        }
+        const i = n * 3;
+        positions[i] = px;
+        positions[i + 1] = py;
+        positions[i + 2] = pz;
+        if (i < upStart) upStart = i;
+        if (i + 3 > upEnd) upEnd = i + 3;
+        n++;
+        trackBox(px, py, pz);
+      }
+
+      function reseed() {
+        x = 1;
+        y = 1;
+        z = 1;
+        n = 0;
+        simTime = 0;
+        resetBox();
+        geo.setDrawRange(0, 0);
+        upStart = Infinity;
+        upEnd = -1;
+        fullUpload = true;
+      }
+
+      /* ═══════════════════════════════════════════════════════════════
+   Colour helpers — JS mirror of the shader gradient
+   ═══════════════════════════════════════════════════════════════ */
+      const gA = new THREE.Color(),
+        gB = new THREE.Color(),
+        gC = new THREE.Color();
+      const scratch = new THREE.Color();
+      const stops = () =>
+        P.gradient === "custom"
+          ? P.custom
+          : PRESETS[P.gradient] || PRESETS.ember;
+
+      function loadGradient() {
+        const s = stops();
+        U.uC0.value.set(s[0]);
+        U.uC1.value.set(s[1]);
+        U.uC2.value.set(s[2]);
+        gA.set(s[0]);
+        gB.set(s[1]);
+        gC.set(s[2]);
+        U.uSrc.value = SRC[P.src] ?? 0;
+      }
+      function gradJS(t) {
+        t = clamp(t, 0, 1);
+        if (t < 0.5) scratch.copy(gA).lerp(gB, t * 2);
+        else scratch.copy(gB).lerp(gC, (t - 0.5) * 2);
+        return scratch;
+      }
+      function headColour() {
+        if (P.src === "age") return gradJS(0);
+        if (P.src === "solid") return gradJS(0);
+        const t =
+          P.src === "x"
+            ? (x - bmin.x) / Math.max(bmax.x - bmin.x, 1e-4)
+            : P.src === "y"
+              ? (y - bmin.y) / Math.max(bmax.y - bmin.y, 1e-4)
+              : P.src === "z"
+                ? (z - bmin.z) / Math.max(bmax.z - bmin.z, 1e-4)
+                : Math.hypot(x, y) / 30;
+        return gradJS(t);
+      }
+      loadGradient();
+
+      /* ═══════════════════════════════════════════════════════════════
+   Post-processing
+   ═══════════════════════════════════════════════════════════════ */
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(innerWidth, innerHeight),
+        P.bloomStrength,
+        0.55,
+        0.12,
+      );
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+      if (composer.setPixelRatio)
+        composer.setPixelRatio(renderer.getPixelRatio());
+
+      /* ═══════════════════════════════════════════════════════════════
+   Control panel
+   ═══════════════════════════════════════════════════════════════ */
+      /* ── defined up here because the panel needs it at build time ── */
+      function resetView() {
+        camera.position.copy(HOME.cam);
+        controls.target.copy(HOME.tgt);
+        controls.update();
+      }
+
+      const panel = document.getElementById("panel");
+      const ctrl = { sigma: null, rho: null, beta: null }; // handles for the preset dropdown
+
+      function el(tag, cls, parent) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        (parent || panel).appendChild(e);
+        return e;
+      }
+      function section(title, open = true) {
+        const d = el("details", "sec");
+        if (open) d.open = true;
+        const s = el("summary", "", d);
+        s.textContent = title;
+        return el("div", "", d);
+      }
+      function range(
+        parent,
+        { label, min, max, step, value, fmt = (v) => v, on },
+      ) {
+        const row = el("div", "row", parent);
+        const top = el("div", "rowtop", row);
+        const lab = el("span", "lab", top);
+        lab.textContent = label;
+        const val = el("span", "val", top);
+        const inp = el("input", "", row);
+        inp.type = "range";
+        inp.min = min;
+        inp.max = max;
+        inp.step = step;
+        inp.value = value;
+        const show = (v) => {
+          val.textContent = fmt(+v);
+        };
+        show(inp.value);
+        inp.addEventListener("input", () => {
+          show(inp.value);
+          on(+inp.value);
+        });
+        return {
+          input: inp,
+          set(v) {
+            inp.value = v;
+            show(v);
+            on(+v);
+          },
+        };
+      }
+      function check(parent, { label, checked, on }) {
+        const l = el("label", "check", parent);
+        const i = el("input", "", l);
+        i.type = "checkbox";
+        i.checked = checked;
+        const s = el("span", "", l);
+        s.textContent = label;
+        i.addEventListener("change", () => on(i.checked));
+        return { input: i };
+      }
+      function select(parent, { label, options, value, on }) {
+        const row = el("div", "row", parent);
+        if (label) {
+          const top = el("div", "rowtop", row);
+          const lab = el("span", "lab", top);
+          lab.textContent = label;
+        }
+        const s = el("select", "", row);
+        for (const [v, t] of options) {
+          const o = document.createElement("option");
+          o.value = v;
+          o.textContent = t;
+          s.appendChild(o);
+        }
+        s.value = value;
+        s.addEventListener("change", () => on(s.value));
+        return { input: s };
+      }
+      function buttons(parent, defs) {
+        const b = el("div", "btns", parent);
+        return defs.map((d) => {
+          const e = el("button", "", b);
+          e.textContent = d.label;
+          if (d.title) e.title = d.title;
+          e.addEventListener("click", d.on);
+          return e;
+        });
+      }
+
+      let pauseBtn = null;
+      let swatches = null;
+
+      try {
+        /* — Motion — */
+        {
+          const s = section("Motion");
+          const bs = buttons(s, [
+            {
+              label: paused ? "▶ play" : "❚❚ pause",
+              title: "Space",
+              on: (e) => {
+                paused = !paused;
+                e.currentTarget.textContent = paused ? "▶ play" : "❚❚ pause";
+              },
+            },
+            { label: "↺ reseed", title: "R", on: () => reseed() },
+            { label: "⌖ reset view", title: "V", on: () => resetView() },
+          ]);
+          pauseBtn = bs[0];
+          range(s, {
+            label: "speed",
+            min: SPEED_MIN,
+            max: SPEED_MAX,
+            step: 0.05,
+            value: P.speed,
+            fmt: (v) => v.toFixed(2) + "×",
+            on: (v) => {
+              P.speed = v;
+            },
+          });
+          range(s, {
+            label: "trail fade",
+            min: TRAIL_MIN,
+            max: TRAIL_MAX,
+            step: 1,
+            value: P.trail,
+            fmt: (v) => v + " s",
+            on: (v) => {
+              P.trail = v;
+            },
+          });
+          check(s, {
+            label: "reseed when parameters change",
+            checked: P.reseedOnChange,
+            on: (v) => {
+              P.reseedOnChange = v;
+              if (v) reseed();
+            },
+          });
+        }
+
+        /* — Attractor — */
+        {
+          const s = section("Attractor");
+          const vSig = document.getElementById("vSig");
+          const vRho = document.getElementById("vRho");
+          const vBet = document.getElementById("vBet");
+          const maybe = () => {
+            if (P.reseedOnChange) reseed();
+          };
+
+          ctrl.sigma = range(s, {
+            label: "σ  (sigma)",
+            min: 0,
+            max: 30,
+            step: 0.1,
+            value: P.sigma,
+            fmt: (v) => v.toFixed(1),
+            on: (v) => {
+              P.sigma = v;
+              vSig.textContent = v.toFixed(1);
+              maybe();
+            },
+          });
+          ctrl.rho = range(s, {
+            label: "ρ  (rho)",
+            min: 0,
+            max: 60,
+            step: 0.1,
+            value: P.rho,
+            fmt: (v) => v.toFixed(1),
+            on: (v) => {
+              P.rho = v;
+              vRho.textContent = v.toFixed(1);
+              updateFixedPoints();
+              maybe();
+            },
+          });
+          ctrl.beta = range(s, {
+            label: "β  (beta)",
+            min: 0,
+            max: 20,
+            step: 0.01,
+            value: P.beta,
+            fmt: (v) => v.toFixed(2),
+            on: (v) => {
+              P.beta = v;
+              vBet.textContent = v.toFixed(2);
+              updateFixedPoints();
+              maybe();
+            },
+          });
+
+          select(s, {
+            label: "presets",
+            value: "classic",
+            options: [
+              ["classic", "classic  ·  10 / 28 / 8∕3"],
+              ["edge", "edge of chaos  ·  ρ ≈ 24.74"],
+              ["wide", "wide wings  ·  16 / 46 / 4"],
+              ["tight", "tight  ·  10 / 22 / 2.67"],
+              ["slow", "slow drift  ·  4 / 30 / 2.67"],
+            ],
+            on: (v) => {
+              const map = {
+                classic: [10, 28, 8 / 3],
+                edge: [10, 24.74, 8 / 3],
+                wide: [16, 46, 4],
+                tight: [10, 22, 2.67],
+                slow: [4, 30, 2.67],
+              };
+              const [a, b, c] = map[v] || map.classic;
+              ctrl.sigma.set(a);
+              ctrl.rho.set(b);
+              ctrl.beta.set(c);
+            },
+          });
+        }
+
+        /* — Trail & colour — */
+        {
+          const s = section("Trail & colour");
+          select(s, {
+            label: "gradient",
+            value: P.gradient,
+            options: [
+              ["ember", "ember"],
+              ["aurora", "aurora"],
+              ["ice", "ice"],
+              ["uv", "ultraviolet"],
+              ["sunset", "sunset"],
+              ["toxic", "toxic"],
+              ["copper", "copper"],
+              ["deepsea", "deep sea"],
+              ["mono", "monochrome"],
+              ["stopLight", "stopLight"],
+              ["custom", "custom…"],
+            ],
+            on: (v) => {
+              P.gradient = v;
+              loadGradient();
+              if (swatches)
+                swatches.style.display = v === "custom" ? "flex" : "none";
+            },
+          });
+
+          swatches = el("div", "swatches");
+          swatches.style.display = "none";
+          P.custom.forEach((c, i) => {
+            const l = el("label", "", swatches);
+            const inp = el("input", "", l);
+            inp.type = "color";
+            inp.value = c;
+            inp.addEventListener("input", () => {
+              P.custom[i] = inp.value;
+              loadGradient();
+            });
+          });
+          s.appendChild(swatches);
+
+          select(s, {
+            label: "gradient by",
+            value: P.src,
+            options: [
+              ["age", "age of the trail (head → tail)"],
+              ["x", "position · X"],
+              ["y", "position · Y"],
+              ["z", "position · Z"],
+              ["radius", "distance from Z axis"],
+              ["solid", "single colour"],
+            ],
+            on: (v) => {
+              P.src = v;
+              U.uSrc.value = SRC[v];
+            },
+          });
+
+          range(s, {
+            label: "opacity",
+            min: 0.05,
+            max: 1,
+            step: 0.01,
+            value: P.opacity,
+            fmt: (v) => v.toFixed(2),
+            on: (v) => {
+              P.opacity = v;
+              U.uOpacity.value = v;
+            },
+          });
+          range(s, {
+            label: "falloff",
+            min: 0.6,
+            max: 5,
+            step: 0.05,
+            value: P.falloff,
+            fmt: (v) => v.toFixed(2),
+            on: (v) => {
+              P.falloff = v;
+              U.uFalloff.value = v;
+            },
+          });
+          range(s, {
+            label: "head glow",
+            min: 0,
+            max: 3,
+            step: 0.05,
+            value: P.headGlow,
+            fmt: (v) => v.toFixed(2),
+            on: (v) => {
+              P.headGlow = v;
+              U.uHeadGlow.value = v;
+            },
+          });
+          check(s, {
+            label: "show orbiting point",
+            checked: P.headMarker,
+            on: (v) => {
+              P.headMarker = v;
+            },
+          });
+        }
+
+        /* — Scene — */
+        {
+          const s = section("Scene");
+          check(s, {
+            label: "bloom",
+            checked: P.bloom,
+            on: (v) => {
+              P.bloom = v;
+            },
+          });
+          range(s, {
+            label: "bloom strength",
+            min: 0,
+            max: 2,
+            step: 0.05,
+            value: P.bloomStrength,
+            fmt: (v) => v.toFixed(2),
+            on: (v) => {
+              P.bloomStrength = v;
+              bloomPass.strength = v;
+            },
+          });
+          check(s, {
+            label: "x / y / z axes",
+            checked: P.axes,
+            on: (v) => {
+              P.axes = v;
+              axesGroup.visible = v;
+            },
+          });
+          check(s, {
+            label: "axis labels",
+            checked: P.labels,
+            on: (v) => {
+              P.labels = v;
+              labelGroup.visible = v;
+            },
+          });
+          check(s, {
+            label: "fixed points  (±√β(ρ−1), ρ−1)",
+            checked: P.fixedPts,
+            on: (v) => {
+              P.fixedPts = v;
+              fpGroup.visible = v;
+            },
+          });
+
+          const note = el("div", "note", s);
+          note.textContent =
+            "Two faint dots mark the attractor’s non-trivial fixed points. Below ρ = 1 they collapse into the origin and the flow becomes a simple sink.";
+        }
+      } catch (err) {
+        console.error("Panel build failed:", err);
+        const p = el("div", "note");
+        p.textContent = "Panel build failed — see console. " + err.message;
+      }
+
+      /* ═══════════════════════════════════════════════════════════════
+   Panel toggle
+   ═══════════════════════════════════════════════════════════════ */
+      const toggleUI = document.getElementById("toggleUI");
+      function setPanel(open) {
+        panel.classList.toggle("hidden", !open);
+        toggleUI.textContent = open ? "hide panel" : "show panel";
+        toggleUI.setAttribute("aria-expanded", String(open));
+      }
+      toggleUI.addEventListener("click", () =>
+        setPanel(panel.classList.contains("hidden")),
+      );
+
+      /* ═══════════════════════════════════════════════════════════════
+   Keyboard flight
+   ═══════════════════════════════════════════════════════════════ */
+      const keys = new Set();
+      const isField = (t) => t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
+
+      addEventListener("keydown", (e) => {
+        if (isField(e.target) && e.code !== "Space") return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          paused = !paused;
+          if (pauseBtn) pauseBtn.textContent = paused ? "▶ play" : "❚❚ pause";
+          return;
+        }
+        if (e.code === "KeyR") {
+          reseed();
+          return;
+        }
+        if (e.code === "KeyV") {
+          resetView();
+          return;
+        }
+        if (e.code === "KeyH") {
+          setPanel(panel.classList.contains("hidden"));
+          return;
+        }
+        keys.add(e.code);
+      });
+      addEventListener("keyup", (e) => keys.delete(e.code));
+      addEventListener("blur", () => keys.clear());
+
+      const fwd = new THREE.Vector3(),
+        rgt = new THREE.Vector3();
+      const mv = new THREE.Vector3(),
+        UPV = new THREE.Vector3(0, 1, 0);
+
+      /* ── WASD : look up/down, turn left/right (orbits around the target) ── */
+      const sph = new THREE.Spherical(),
+        offV = new THREE.Vector3();
+      const TURN = 1.4; // radians per second
+      /*
+  The camera's up vector is not guaranteed to be Y-up, so we rotate the offset vector into a Y-up frame,
+  apply the spherical rotation, then rotate back to the camera's frame.
+*/
+      const toY = new THREE.Quaternion().setFromUnitVectors(
+        camera.up,
+        new THREE.Vector3(0, 1, 0),
+      );
+      const fromY = toY.clone().invert();
+
+      function look(dt) {
+        let yaw = 0,
+          pitch = 0;
+        if (keys.has("KeyA")) yaw += 1; // turn left
+        if (keys.has("KeyD")) yaw -= 1; // turn right
+        if (keys.has("KeyW")) pitch += 1; // look up
+        if (keys.has("KeyS")) pitch -= 1; // look down
+        if (yaw === 0 && pitch === 0) return;
+
+        const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.4 : 1;
+
+        // vector from camera TO target, in a Y-up frame
+        offV.copy(controls.target).sub(camera.position).applyQuaternion(toY);
+        sph.setFromVector3(offV);
+
+        sph.theta += yaw * TURN * boost * dt;
+        sph.phi = clamp(
+          sph.phi - pitch * TURN * boost * dt,
+          0.02,
+          Math.PI - 0.02,
+        );
+
+        offV.setFromSpherical(sph).applyQuaternion(fromY);
+        controls.target.copy(camera.position).add(offV);
+      }
+
+      /* ── Arrow keys : fly / translate · Q,E : rise & descend ── */
+      function fly(dt) {
+        camera.getWorldDirection(fwd);
+        rgt.crossVectors(fwd, camera.up).normalize();
+        mv.set(0, 0, 0);
+        if (keys.has("ArrowUp")) mv.add(fwd);
+        if (keys.has("ArrowDown")) mv.sub(fwd);
+        if (keys.has("ArrowRight")) mv.add(rgt);
+        if (keys.has("ArrowLeft")) mv.sub(rgt);
+        if (keys.has("KeyE")) mv.add(UPV);
+        if (keys.has("KeyQ")) mv.sub(UPV);
+        if (mv.lengthSq() === 0) return;
+
+        const dist = camera.position.distanceTo(controls.target);
+        const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 3.2 : 1;
+        mv.normalize().multiplyScalar(dist * 0.55 * boost * dt);
+        camera.position.add(mv);
+        controls.target.add(mv);
+      }
+
+      /* ═══════════════════════════════════════════════════════════════
+   Integration — classic RK4 on the Lorenz system
+   ═══════════════════════════════════════════════════════════════ */
+      function step(h) {
+        const { sigma, rho, beta } = P;
+        const x0 = x,
+          y0 = y,
+          z0 = z;
+
+        const k1x = sigma * (y0 - x0),
+          k1y = x0 * (rho - z0) - y0,
+          k1z = x0 * y0 - beta * z0;
+        const ax = x0 + 0.5 * h * k1x,
+          ay = y0 + 0.5 * h * k1y,
+          az = z0 + 0.5 * h * k1z;
+        const k2x = sigma * (ay - ax),
+          k2y = ax * (rho - az) - ay,
+          k2z = ax * ay - beta * az;
+        const bx = x0 + 0.5 * h * k2x,
+          by = y0 + 0.5 * h * k2y,
+          bz = z0 + 0.5 * h * k2z;
+        const k3x = sigma * (by - bx),
+          k3y = bx * (rho - bz) - by,
+          k3z = bx * by - beta * bz;
+        const cx = x0 + h * k3x,
+          cy = y0 + h * k3y,
+          cz = z0 + h * k3z;
+        const k4x = sigma * (cy - cx),
+          k4y = cx * (rho - cz) - cy,
+          k4z = cx * cy - beta * cz;
+
+        x = x0 + (h / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+        y = y0 + (h / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+        z = z0 + (h / 6) * (k1z + 2 * k2z + 2 * k3z + k4z);
+      }
+
+      /* warm the trail so the scene is alive on first paint */
+      {
+        fullUpload = false;
+        upStart = Infinity;
+        upEnd = -1;
+        const warm = 4000,
+          h = 1 / PPS;
+        for (let i = 0; i < warm; i++) {
+          step(h);
+          push(x, y, z);
+          simTime += h;
+        }
+        fullUpload = true;
+        flagUpload();
+      }
+
+      /* ═══════════════════════════════════════════════════════════════
+   Loop
+   ═══════════════════════════════════════════════════════════════ */
+      const rFps = document.getElementById("rFps");
+      const rPts = document.getElementById("rPts");
+      const rSteps = document.getElementById("rSteps");
+      const rT = document.getElementById("rT");
+
+      let last = performance.now();
+      let fpsAcc = 0,
+        fpsN = 0,
+        fpsClock = 0;
+
+      function frame(now) {
+        requestAnimationFrame(frame);
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+
+        /* ── integrate ── */
+        let steps = 0;
+        if (!paused && dt > 0) {
+          steps = clamp(Math.round(PPS * P.speed * dt), 1, 1500);
+          const h = (P.speed * dt) / steps;
+          upStart = Infinity;
+          upEnd = -1;
+          fullUpload = false;
+          for (let i = 0; i < steps; i++) {
+            step(h);
+            push(x, y, z);
+            simTime += h;
+          }
+          flagUpload();
+        }
+
+        /* ── draw window: only the visible trail, head last ── */
+        const tp = trailPoints();
+        const drawCount = Math.min(n, tp);
+        geo.setDrawRange(Math.max(0, n - drawCount), drawCount);
+        U.uCount.value = n;
+        U.uTrailPoints.value = tp;
+        if (n > 0 && isFinite(bmin.x)) {
+          U.uMin.value.copy(bmin);
+          U.uMax.value.copy(bmax);
+        }
+
+        /* ── orbiting point ── */
+        headSprite.visible = P.headMarker && n > 0;
+        if (headSprite.visible) {
+          headSprite.position.set(x, y, z);
+          headSprite.material.color.copy(headColour());
+        }
+
+        // got lost? press F to recenter the camera on the origin
+        if (keys.has("KeyF")) controls.target.copy(center);
+
+        /* ── camera ── */
+        look(dt);
+        fly(dt);
+        controls.update();
+
+        /* ── render ── */
+        if (P.bloom) composer.render();
+        else renderer.render(scene, camera);
+
+        /* ── readout ── */
+        fpsAcc += dt;
+        fpsN++;
+        fpsClock += dt;
+        if (fpsClock > 0.4) {
+          rFps.textContent = (fpsN / fpsAcc).toFixed(0);
+          rPts.textContent = drawCount.toLocaleString();
+          rSteps.textContent = steps;
+          rT.textContent = simTime.toFixed(1);
+          fpsAcc = 0;
+          fpsN = 0;
+          fpsClock = 0;
+        }
+      }
+      requestAnimationFrame(frame);
+
+      /* ═══════════════════════════════════════════════════════════════
+   Resize / tab visibility
+   ═══════════════════════════════════════════════════════════════ */
+      function onResize() {
+        const w = innerWidth,
+          h = innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        composer.setSize(w, h);
+      }
+      addEventListener("resize", onResize);
+      addEventListener("orientationchange", onResize);
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) last = performance.now(); // avoid a giant dt catch-up
+      });
+
+      onResize();
+    </script>
+    <div id="copy">
+      ©
+      <span id="yr">2026</span>
+      Aethera Vela &amp; Craig Sorenson ·
+      <a
+        href="https://opensource.org/license/MIT"
+        rel="license noopener"
+        target="_blank"
+      >
+        MIT
+      </a>
+    </div>
+  </body>
+</html>
