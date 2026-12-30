@@ -442,6 +442,7 @@
         ·
         <kbd>WASD</kbd>
         look/turn ·
+        <kbd>Z</kbd><kbd>X</kbd> roll ·
         <kbd>arrows</kbd>
         fly ·
         <kbd>Q</kbd>
@@ -484,6 +485,34 @@
       import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
       import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
       import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+      function printView() {
+        const r3 = (v) => [v.x, v.y, v.z].map((n) => +n.toFixed(3));
+        const off = camera.position.clone().sub(controls.target);
+        const rel = controls.target.clone().sub(center);
+
+        console.log("── view snapshot ──");
+        console.log("camera.position =", r3(camera.position));
+        console.log("controls.target =", r3(controls.target));
+        console.log("camera.up       =", r3(camera.up));
+        console.log("distance        =", camera.position.distanceTo(controls.target).toFixed(2));
+        console.log("target − centre =", r3(rel), rel.length() < 0.01 ? "(dead on the butterfly)" : "← off-centre by " + rel.length().toFixed(1));
+
+        console.log("%c paste this →", "color:#8ad8ff;font-weight:bold");
+        if (rel.length() < 0.01) {
+          // target is the attractor centre: only the offset matters
+          console.log(`const HOME_OFFSET = new THREE.Vector3(${r3(off).join(", ")});`);
+        } else {
+          // they've framed it by hand — capture the whole home view
+          console.log(`function resetView() {
+        camera.position.copy(new THREE.Vector3(${r3(camera.position).join(", ")}));
+        controls.target.copy(new THREE.Vector3(${r3(controls.target).join(", ")}));
+        camera.up.set(${r3(camera.up).join(", ")});
+        controls.update();
+      }`);
+        }
+      }
+
 
       /* ═══════════════════════════════════════════════════════════════
    Tuning constants
@@ -578,17 +607,29 @@
         0.1,
         3000,
       );
-      const HOME = {
-        cam: new THREE.Vector3(52, 40, 78),
-        tgt: new THREE.Vector3(0, 21, 0),
-      };
       /* ── attractor centre: x is 0 by symmetry, y/z track ρ ── */
       const center = new THREE.Vector3();
       function recomputeCenter() {
-        center.set(0, P.rho - 1, P.rho - 1); // dead centre between the two eyes
+        center.set(0, P.rho - 1, P.rho - 1);
       }
+      recomputeCenter();
+
+      /* Home view — the exact framing used on load AND by resetView() */
+      const HOME_POS = new THREE.Vector3(-40.634, 37.265, 12.646);
+      const HOME_TGT = new THREE.Vector3(  1.889, -6.409, 26.409);
+      const HOME_UP  = new THREE.Vector3( -0.159,  0.153,  0.975);
+
+      const HOME = {
+        cam: HOME_POS.clone(),
+        tgt: HOME_TGT.clone(),
+        up:  HOME_UP.clone(),
+      };
+      window.HOME = HOME;
+      window.camera = camera;
 
       camera.position.copy(HOME.cam);
+      camera.up.copy(HOME.up);        // ← this was the missing bit
+
 
       const controls = new OrbitControls(camera, canvas);
       controls.target.copy(HOME.tgt);
@@ -598,7 +639,7 @@
       controls.panSpeed = 0.85;
       controls.zoomSpeed = 0.95;
       controls.rotateSpeed = 0.8;
-      controls.minDistance = -2; // reduced from 2, get closer to xy plane; watch for oddness
+      controls.minDistance = 2;
       controls.maxDistance = 500;
       controls.update();
 
@@ -711,6 +752,7 @@
       }
       scene.add(fpGroup);
       function updateFixedPoints() {
+        recomputeCenter();
         const r = P.rho > 1 ? P.rho - 1 : 0;
         const sq = Math.sqrt(Math.max(0, P.beta * r));
         fpGroup.children[0].position.set(sq, r, sq);
@@ -933,16 +975,17 @@
       if (composer.setPixelRatio)
         composer.setPixelRatio(renderer.getPixelRatio());
 
+      function resetView() {
+        camera.position.copy(HOME_POS);
+        controls.target.copy(HOME_TGT);
+        camera.up.copy(HOME_UP);
+        controls.update();
+      }
+ 
       /* ═══════════════════════════════════════════════════════════════
    Control panel
    ═══════════════════════════════════════════════════════════════ */
-      /* ── defined up here because the panel needs it at build time ── */
-      function resetView() {
-        camera.position.copy(HOME.cam);
-        controls.target.copy(HOME.tgt);
-        controls.update();
-      }
-
+    /* ── defined up here because the panel needs it at build time ── */
       const panel = document.getElementById("panel");
       const ctrl = { sigma: null, rho: null, beta: null }; // handles for the preset dropdown
 
@@ -1341,6 +1384,10 @@
 
       addEventListener("keydown", (e) => {
         if (isField(e.target) && e.code !== "Space") return;
+        if (e.code === "KeyP") {
+          printView();
+          return;
+        }
         if (e.code === "Space") {
           e.preventDefault();
           paused = !paused;
@@ -1366,68 +1413,80 @@
 
       const fwd = new THREE.Vector3(),
         rgt = new THREE.Vector3();
-      const mv = new THREE.Vector3(),
-        UPV = new THREE.Vector3(0, 1, 0);
+      const screenUp = new THREE.Vector3();
+      const mv = new THREE.Vector3();
 
-      /* ── WASD : look up/down, turn left/right (orbits around the target) ── */
-      const sph = new THREE.Spherical(),
-        offV = new THREE.Vector3();
-      const TURN = 1.4; // radians per second
-      /*
-  The camera's up vector is not guaranteed to be Y-up, so we rotate the offset vector into a Y-up frame,
-  apply the spherical rotation, then rotate back to the camera's frame.
-*/
-      const toY = new THREE.Quaternion().setFromUnitVectors(
-        camera.up,
-        new THREE.Vector3(0, 1, 0),
-      );
-      const fromY = toY.clone().invert();
+  /* ── WASD look · Z/X roll — camera-local, full 360° on all three axes ── */
+  const TURN = 1.4; // radians per second
+  const qLook = new THREE.Quaternion(),
+    qSpin = new THREE.Quaternion();
+  const axUp = new THREE.Vector3(),
+    axRgt = new THREE.Vector3();
+  const lookDir = new THREE.Vector3(),
+    lookUp = new THREE.Vector3();
 
-      function look(dt) {
-        let yaw = 0,
-          pitch = 0;
-        if (keys.has("KeyA")) yaw += 1; // turn left
-        if (keys.has("KeyD")) yaw -= 1; // turn right
-        if (keys.has("KeyW")) pitch += 1; // look up
-        if (keys.has("KeyS")) pitch -= 1; // look down
-        if (yaw === 0 && pitch === 0) return;
+  function look(dt) {
+    let yaw = 0,
+      pitch = 0,
+      roll = 0;
+    if (keys.has("KeyA")) yaw += 1; // turn left
+    if (keys.has("KeyD")) yaw -= 1; // turn right
+    if (keys.has("KeyW")) pitch += 1; // look up
+    if (keys.has("KeyS")) pitch -= 1; // look down
+    if (keys.has("KeyZ")) roll -= 1; // roll left  (horizon tips left)
+    if (keys.has("KeyX")) roll += 1; // roll right (horizon tips right)
+    if (yaw === 0 && pitch === 0 && roll === 0) return;
 
-        const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.4 : 1;
+    const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.4 : 1;
+    const dist = camera.position.distanceTo(controls.target);
 
-        // vector from camera TO target, in a Y-up frame
-        offV.copy(controls.target).sub(camera.position).applyQuaternion(toY);
-        sph.setFromVector3(offV);
+    qLook.copy(camera.quaternion);
+    axUp.set(0, 1, 0).applyQuaternion(qLook);
+    axRgt.set(1, 0, 0).applyQuaternion(qLook);
 
-        sph.theta += yaw * TURN * boost * dt;
-        sph.phi = clamp(
-          sph.phi - pitch * TURN * boost * dt,
-          0.02,
-          Math.PI - 0.02,
-        );
+    // yaw about the camera's up, pitch about its right
+    qSpin.setFromAxisAngle(axUp, yaw * TURN * boost * dt);
+    qLook.premultiply(qSpin);
+    qSpin.setFromAxisAngle(axRgt, pitch * TURN * boost * dt);
+    qLook.premultiply(qSpin);
 
-        offV.setFromSpherical(sph).applyQuaternion(fromY);
-        controls.target.copy(camera.position).add(offV);
-      }
+    // …then roll about the view axis itself: perpendicular to the
+    // screen plane, through the camera. This axis is invariant under
+    // the roll, so premultiplying here is exact.
+    lookDir.set(0, 0, -1).applyQuaternion(qLook);
+    qSpin.setFromAxisAngle(lookDir, roll * TURN * boost * dt);
+    qLook.premultiply(qSpin);
 
-      /* ── Arrow keys : fly / translate · Q,E : rise & descend ── */
-      function fly(dt) {
-        camera.getWorldDirection(fwd);
-        rgt.crossVectors(fwd, camera.up).normalize();
-        mv.set(0, 0, 0);
-        if (keys.has("ArrowUp")) mv.add(fwd);
-        if (keys.has("ArrowDown")) mv.sub(fwd);
-        if (keys.has("ArrowRight")) mv.add(rgt);
-        if (keys.has("ArrowLeft")) mv.sub(rgt);
-        if (keys.has("KeyE")) mv.add(UPV);
-        if (keys.has("KeyQ")) mv.sub(UPV);
-        if (mv.lengthSq() === 0) return;
+    lookUp.set(0, 1, 0).applyQuaternion(qLook);
 
-        const dist = camera.position.distanceTo(controls.target);
-        const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 3.2 : 1;
-        mv.normalize().multiplyScalar(dist * 0.55 * boost * dt);
-        camera.position.add(mv);
-        controls.target.add(mv);
-      }
+    controls.target.copy(camera.position).addScaledVector(lookDir, dist);
+    camera.up.copy(lookUp);
+    camera.quaternion.copy(qLook);
+  }
+
+
+
+    /* ── Arrow keys : fly · Q,E : rise & descend — in the camera's own frame ── */
+    function fly(dt) {
+      camera.getWorldDirection(fwd); // camera's local −Z
+      axRgt.set(1, 0, 0).applyQuaternion(camera.quaternion); // local +X (screen right)
+      axUp.set(0, 1, 0).applyQuaternion(camera.quaternion); //  local +Y (screen up)
+
+      mv.set(0, 0, 0);
+      if (keys.has("ArrowUp")) mv.add(fwd);
+      if (keys.has("ArrowDown")) mv.sub(fwd);
+      if (keys.has("ArrowRight")) mv.add(axRgt);
+      if (keys.has("ArrowLeft")) mv.sub(axRgt);
+      if (keys.has("KeyE")) mv.add(axUp);
+      if (keys.has("KeyQ")) mv.sub(axUp);
+      if (mv.lengthSq() === 0) return;
+
+      const dist = camera.position.distanceTo(controls.target);
+      const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 3.2 : 1;
+      mv.normalize().multiplyScalar(dist * 0.55 * boost * dt);
+      camera.position.add(mv);
+      controls.target.add(mv);
+    }
 
       /* ═══════════════════════════════════════════════════════════════
    Integration — classic RK4 on the Lorenz system
